@@ -1,0 +1,15 @@
+# Placeholder SAM configuration only. Copy to samconfig.toml when deployment is requested.
+# Do not place AWS credentials or access keys in this file.
+
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "silent-hours-mvp"
+resolve_s3 = true
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+region = "YOUR_AWS_REGION"
+parameter_overrides = "AllowedOrigin=\"https://YOUR_FRONTEND_ORIGIN\""
+
+[default.build.parameters]
+use_container = false

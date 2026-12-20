@@ -1,0 +1,110 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: SilentHours two-route MVP API
+
+# Deploy-ready SAM template; not validated because SAM CLI is unavailable in this environment.
+
+Parameters:
+  AllowedOrigin:
+    Type: String
+    Default: '*'
+    Description: CORS origin allowed by the HTTP API and Lambda responses.
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 10
+    MemorySize: 128
+
+Resources:
+  ReportsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: SilentHoursReports
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: hour_bucket
+          AttributeType: S
+        - AttributeName: report_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: hour_bucket
+          KeyType: HASH
+        - AttributeName: report_id
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+
+  SilentHoursHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref AllowedOrigin
+        AllowHeaders:
+          - Content-Type
+        AllowMethods:
+          - GET
+          - POST
+          - OPTIONS
+
+  GetZonesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: get_zones.lambda_handler
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref ReportsTable
+          ALLOWED_ORIGIN: !Ref AllowedOrigin
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+              Resource: !GetAtt ReportsTable.Arn
+      Events:
+        GetZones:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SilentHoursHttpApi
+            Path: /zones
+            Method: GET
+
+  PostReportFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: post_report.lambda_handler
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref ReportsTable
+          ALLOWED_ORIGIN: !Ref AllowedOrigin
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:PutItem
+              Resource: !GetAtt ReportsTable.Arn
+      Events:
+        PostReport:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SilentHoursHttpApi
+            Path: /report
+            Method: POST
+
+Outputs:
+  HttpApiEndpoint:
+    Description: SilentHours HTTP API endpoint
+    Value: !Sub 'https://${SilentHoursHttpApi}.execute-api.${AWS::Region}.amazonaws.com'
+  GetZonesUrl:
+    Description: GET /zones URL
+    Value: !Sub 'https://${SilentHoursHttpApi}.execute-api.${AWS::Region}.amazonaws.com/zones'
+  PostReportUrl:
+    Description: POST /report URL
+    Value: !Sub 'https://${SilentHoursHttpApi}.execute-api.${AWS::Region}.amazonaws.com/report'
+  ReportsTableName:
+    Description: DynamoDB reports table name
+    Value: !Ref ReportsTable

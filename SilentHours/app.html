@@ -1,0 +1,2300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SilentHours — Wherever you feel safe, we're there.</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23134e4a'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='18'%3E%F0%9F%A4%AB%3C/text%3E%3C/svg%3E"/>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="./config.js"></script>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-2: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0f766e;
+    --accent-bright: #14b8a6;
+    --green: #16a34a;
+    --orange: #ea580c;
+    --red: #dc2626;
+    --indigo: #4f46e5;
+    --warn-bg: #fef3c7;
+    --warn-text: #92400e;
+    --ok-bg: #dcfce7;
+    --ok-text: #166534;
+    --err-bg: #fee2e2;
+    --err-text: #991b1b;
+    --info-bg: #e0f2fe;
+    --info-text: #075985;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--surface-2);
+    color: var(--text);
+    line-height: 1.45;
+  }
+
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 58%, #134e4a 100%);
+    color: #fff;
+    padding: 14px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 3px solid #f59e0b;
+    box-shadow: 0 2px 10px rgba(15,23,42,0.18);
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.35rem;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  header .tagline {
+    font-size: 0.85rem;
+    opacity: 0.85;
+    margin-top: 2px;
+  }
+  .mode-badge {
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.22);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .mode-badge.live { background: rgba(22,163,74,0.28); border-color: rgba(74,222,128,0.5); }
+  .mode-badge.demo { background: rgba(234,88,12,0.28); border-color: rgba(253,186,116,0.5); }
+  .mode-badge.error { background: rgba(220,38,38,0.35); border-color: rgba(252,165,165,0.55); }
+
+  .toolbar {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .filter-group, .meter-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    align-items: center;
+  }
+
+  button {
+    padding: 7px 12px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    background: #334155;
+    color: #fff;
+    transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+  }
+  button:hover:not(:disabled) { opacity: 0.92; }
+  button:active:not(:disabled) { transform: scale(0.98); }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  button.filter { background: #e2e8f0; color: #1e293b; }
+  button.filter.active { background: #16a34a; color: #fff; }
+  button.primary { background: var(--accent); color: #fff; }
+  button.secondary { background: #f1f5f9; color: #1e293b; border-color: #cbd5e1; }
+  button.danger-outline { background: #fff; color: var(--red); border-color: #fca5a5; }
+  button.active-mic { background: var(--red); color: #fff; }
+  button.small { padding: 4px 9px; font-size: 0.78rem; border-radius: 6px; }
+
+  #meter {
+    font-weight: 700;
+    font-size: 0.86rem;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: #f1f5f9;
+    color: #0f172a;
+    border: 1px solid var(--border);
+  }
+  #meter.high {
+    background: var(--err-bg);
+    color: var(--err-text);
+    border-color: #fca5a5;
+  }
+
+  .privacy-bar {
+    background: var(--info-bg);
+    color: var(--info-text);
+    font-size: 0.8rem;
+    padding: 8px 18px;
+    border-bottom: 1px solid #bae6fd;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  #statusBanner {
+    display: none;
+    padding: 9px 18px;
+    font-size: 0.86rem;
+    font-weight: 500;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  #statusBanner.show { display: flex; }
+  #statusBanner.loading { background: var(--info-bg); color: var(--info-text); }
+  #statusBanner.success { background: var(--ok-bg); color: var(--ok-text); }
+  #statusBanner.warning { background: var(--warn-bg); color: var(--warn-text); }
+  #statusBanner.error { background: var(--err-bg); color: var(--err-text); }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 14px;
+    padding: 14px 18px 24px;
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+
+  .map-column {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .map-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.06);
+  }
+
+  #map {
+    height: 62vh;
+    min-height: 360px;
+    width: 100%;
+    z-index: 1;
+  }
+
+  .map-footer {
+    padding: 10px 14px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    font-size: 0.8rem;
+    background: #fafafa;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: center;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--muted);
+  }
+  .swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 2px solid #000;
+  }
+  .swatch.green { background: rgba(22,163,74,0.65); border-color: #16a34a; }
+  .swatch.orange { background: rgba(234,88,12,0.65); border-color: #ea580c; }
+  .swatch.red { background: rgba(220,38,38,0.65); border-color: #dc2626; }
+  .swatch.demo { background: rgba(100,116,139,0.25); border-style: dashed; border-color: #334155; }
+  .swatch.ally { background: rgba(79,70,229,0.8); border-color: #312e81; border-radius: 3px; }
+
+  .forecast-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.05);
+    font-size: 0.85rem;
+  }
+  .forecast-card h3 {
+    margin: 0 0 6px;
+    font-size: 0.92rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .forecast-windows {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .pill {
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #334155;
+  }
+  .pill.demo { background: #fef3c7; color: #92400e; }
+  .pill.live { background: #dcfce7; color: #166534; }
+  .pill.ally { background: #e0e7ff; color: #3730a3; }
+  .pill.unverified { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+
+  .side-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.06);
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid var(--border);
+  }
+  .tab-btn {
+    border-radius: 0;
+    background: #f1f5f9;
+    color: #475569;
+    padding: 11px 10px;
+    border-bottom: 2px solid transparent;
+    font-size: 0.85rem;
+  }
+  .tab-btn.active {
+    background: #fff;
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .tab-content {
+    display: none;
+    padding: 14px;
+  }
+  .tab-content.active { display: block; }
+
+  .field { margin-bottom: 10px; }
+  .field label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 4px;
+  }
+  .field input[type="text"],
+  .field input[type="number"],
+  .field textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 0.86rem;
+    font-family: inherit;
+    background: #fff;
+    color: var(--text);
+  }
+  .field input:focus, .field textarea:focus {
+    outline: 2px solid rgba(20,184,166,0.35);
+    border-color: var(--accent);
+  }
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .checkbox-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    font-size: 0.82rem;
+    color: #334155;
+  }
+  .checkbox-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 500;
+    margin: 0;
+    cursor: pointer;
+  }
+  .hint {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+  .inline-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .full-btn { width: 100%; padding: 10px; font-size: 0.9rem; }
+
+  .ally-list {
+    margin-top: 14px;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+  }
+  .ally-list h4 {
+    margin: 0 0 8px;
+    font-size: 0.84rem;
+    color: #334155;
+  }
+  .ally-item {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    font-size: 0.8rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    background: #f8fafc;
+  }
+  .ally-item .meta { color: var(--muted); font-size: 0.74rem; margin-top: 2px; }
+
+  .stats-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+    font-size: 0.78rem;
+  }
+  .stat-chip {
+    background: #f1f5f9;
+    padding: 4px 9px;
+    border-radius: 6px;
+    color: #334155;
+    font-weight: 600;
+  }
+
+  .popup-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 4px; }
+  .popup-meta { font-size: 0.78rem; color: #475569; margin-top: 4px; }
+  .popup-badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-bottom: 4px;
+  }
+  .popup-badge.demo { background: #fef3c7; color: #92400e; }
+  .popup-badge.live { background: #dcfce7; color: #166534; }
+  .popup-badge.local { background: #e0f2fe; color: #075985; }
+  .popup-badge.ally { background: #e0e7ff; color: #3730a3; }
+
+  .meter-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .meter-bar {
+    width: 90px;
+    height: 9px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+    border: 1px solid #cbd5e1;
+  }
+  .meter-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: #16a34a;
+    transition: width 0.25s ease, background 0.25s ease;
+  }
+  #meter.sim {
+    background: var(--warn-bg);
+    color: var(--warn-text);
+    border-color: #fcd34d;
+  }
+
+  .form-feedback {
+    display: none;
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 500;
+  }
+  .form-feedback.show { display: block; }
+  .form-feedback.error { background: var(--err-bg); color: var(--err-text); border: 1px solid #fca5a5; }
+  .form-feedback.success { background: var(--ok-bg); color: var(--ok-text); border: 1px solid #86efac; }
+  .form-feedback.warning { background: var(--warn-bg); color: var(--warn-text); border: 1px solid #fcd34d; }
+
+  .forecast-timeline {
+    display: grid;
+    grid-template-columns: repeat(24, 1fr);
+    gap: 2px;
+    margin-top: 10px;
+  }
+  .fh-slot {
+    height: 16px;
+    border-radius: 3px;
+    background: #e2e8f0;
+  }
+  .fh-slot.calm { background: #22c55e; }
+  .fh-slot.moderate { background: #f59e0b; }
+  .fh-slot.peak { background: #ef4444; }
+  .forecast-axis {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  .item-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .link-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--accent);
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+  }
+  .link-btn:hover { text-decoration: underline; }
+  .hidden-allies {
+    margin-top: 10px;
+    font-size: 0.8rem;
+  }
+  .hidden-allies summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .swatch.local { background: rgba(14,165,233,0.65); border-color: #0284c7; }
+  .header-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .header-reset {
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.28);
+    font-size: 0.74rem;
+    padding: 5px 9px;
+  }
+
+  footer {
+    text-align: center;
+    padding: 12px 18px 24px;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  @media (max-width: 960px) {
+    .layout {
+      grid-template-columns: 1fr;
+      padding: 10px 12px 20px;
+    }
+    #map { height: 52vh; min-height: 300px; }
+    .toolbar, header, .privacy-bar, #statusBanner { padding-left: 12px; padding-right: 12px; }
+  }
+
+  :root {
+    --bg: #eaf2f7;
+    --surface: #f7fbfd;
+    --surface-2: #eef5f8;
+    --card: rgba(255,255,255,0.82);
+    --border: rgba(142,170,190,0.28);
+    --text: #203344;
+    --muted: #647b8b;
+    --accent: #527f98;
+    --accent-bright: #7ab8c5;
+    --green: #2f9f84;
+    --orange: #d79459;
+    --red: #c96579;
+    --indigo: #777bb0;
+  }
+
+  html { scroll-behavior: smooth; scroll-padding-top: 20px; }
+  body {
+    position: relative;
+    isolation: isolate;
+    font-family: "DM Sans", "Segoe UI", sans-serif;
+    color: #f0f5f8;
+    background: transparent;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: linear-gradient(rgba(9,18,31,0.58), rgba(9,18,31,0.58)), url("hero.jpeg");
+    background-position: center 18%;
+    background-size: cover;
+    background-repeat: no-repeat;
+  }
+  button, input, textarea { font: inherit; }
+  .hero {
+    min-height: 100vh;
+    min-height: 100svh;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 8vh 7vw;
+    color: #fff;
+    background: transparent;
+  }
+  .hero-shade { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hero-shade {
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(8,17,29,0.04), rgba(8,17,29,0.22));
+  }
+  .hero-content { width: min(100%, 590px); margin-left: auto; padding: 18px 0 4px; }
+  .hero-kicker, .section-kicker { margin: 0 0 14px; color: #c5e1e9; font-size: 0.73rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+  .hero h1 { margin: 0; font: 500 5.2rem/1.02 "Playfair Display", Georgia, serif; text-shadow: 0 3px 28px rgba(2,12,24,0.32); }
+  .hero-tagline { margin: 18px 0 12px; color: #e7f2f4; font: 1.7rem/1.3 "Playfair Display", Georgia, serif; }
+  .hero-copy { max-width: 480px; margin: 0 0 28px; color: rgba(244,249,251,0.86); font-size: 1rem; line-height: 1.8; }
+  .hero-cta {
+    display: inline-flex; min-height: 52px; align-items: center; gap: 16px; padding: 0 22px;
+    border: 1px solid rgba(232,247,250,0.55); border-radius: 8px; color: #fff;
+    background: linear-gradient(135deg, rgba(226,246,250,0.26), rgba(184,210,229,0.13));
+    box-shadow: inset 0 1px rgba(255,255,255,0.24), 0 12px 36px rgba(5,16,30,0.24);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); text-decoration: none; font-weight: 600;
+    transition: background 180ms ease, border-color 180ms ease;
+  }
+  .hero-cta:hover { background: rgba(202,231,239,0.3); border-color: rgba(255,255,255,0.85); }
+  .hero-cta span { color: #c6e7ed; font-size: 1.15rem; }
+  @keyframes hero-arrive { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+
+  #dashboard {
+    min-height: 100vh; position: relative; isolation: isolate; overflow: hidden;
+    background: transparent;
+  }
+  #dashboard > * { position: relative; z-index: 1; }
+  header {
+    padding: 20px clamp(18px, 4vw, 58px); border: 0; border-bottom: 1px solid rgba(255,255,255,0.5);
+    background: rgba(24,43,61,0.9); box-shadow: 0 14px 36px rgba(31,56,78,0.12); backdrop-filter: blur(18px);
+  }
+  header h1 { font: 600 1.55rem "Playfair Display", Georgia, serif; }
+  header .tagline { color: #d4e4ea; font-size: 0.82rem; }
+  .mode-badge { border-radius: 999px; background: rgba(222,239,243,0.13); border-color: rgba(222,239,243,0.2); }
+  .mode-badge.demo { background: rgba(224,190,137,0.16); border-color: rgba(236,207,167,0.38); }
+  .dashboard-intro { max-width: 1500px; margin: 0 auto; padding: 34px clamp(18px, 4vw, 58px) 20px; }
+  .dashboard-intro .section-kicker { color: #66899c; margin-bottom: 6px; }
+  .dashboard-intro h2 { margin: 0; color: #253e50; font: 500 2rem/1.2 "Playfair Display", Georgia, serif; }
+  .dashboard-intro p:last-child { margin: 8px 0 0; max-width: 680px; color: #637b8b; font-size: 0.92rem; }
+  .toolbar {
+    margin: 0 clamp(12px, 3vw, 42px); padding: 12px 16px; gap: 14px; border: 1px solid rgba(255,255,255,0.78);
+    border-radius: 10px; background: rgba(255,255,255,0.65); box-shadow: 0 8px 28px rgba(43,70,91,0.07), inset 0 1px rgba(255,255,255,0.8); backdrop-filter: blur(15px);
+  }
+  .filter-group, .meter-group { gap: 8px; }
+  button { border-radius: 7px; transition: transform 160ms ease, background 180ms ease, box-shadow 180ms ease, border-color 180ms ease; }
+  button:hover:not(:disabled) { opacity: 1; transform: translateY(-1px); }
+  button.filter { color: #4b6576; background: rgba(226,236,241,0.8); border-color: rgba(144,170,185,0.13); }
+  button.filter.active { color: #fff; background: linear-gradient(135deg, #648fa5, #527d98); box-shadow: 0 5px 13px rgba(69,112,137,0.23); }
+  button.primary { background: linear-gradient(135deg, #668fa6, #507990); color: #fff; box-shadow: 0 5px 13px rgba(67,109,133,0.17); }
+  button.secondary { color: #476475; background: rgba(240,247,249,0.9); border-color: rgba(133,164,181,0.3); }
+  button.danger-outline { color: #ae596c; background: rgba(255,255,255,0.82); border-color: rgba(202,132,147,0.42); }
+  button.active-mic { color: #fff; background: #ba6174; }
+  #meter { color: #345367; background: rgba(245,250,251,0.9); border-color: rgba(134,165,181,0.35); border-radius: 7px; }
+  #meter.high { color: #a64e64; background: #fff0f2; border-color: #e7b6c0; }
+  #meter.sim { color: #9a6c38; background: #fff8eb; border-color: #ead4ae; }
+  .meter-bar { height: 8px; background: #dce8ed; border-color: rgba(140,167,180,0.4); }
+  .privacy-bar { margin: 12px clamp(12px, 3vw, 42px) 0; padding: 10px 14px; border: 1px solid rgba(148,185,197,0.32); border-radius: 8px; color: #466879; background: rgba(222,240,244,0.6); font-size: 0.78rem; }
+  #statusBanner { margin: 12px clamp(12px, 3vw, 42px) 0; border-radius: 8px; }
+  .layout { max-width: 1600px; grid-template-columns: minmax(0, 1fr) 390px; gap: 18px; padding: 18px clamp(12px, 3vw, 42px) 30px; }
+  .map-column { gap: 14px; }
+  .map-card, .forecast-card, .side-panel { border: 1px solid rgba(255,255,255,0.88); border-radius: 10px; background: rgba(255,255,255,0.68); box-shadow: 0 14px 38px rgba(48,75,96,0.09), inset 0 1px rgba(255,255,255,0.9); backdrop-filter: blur(16px); }
+  .map-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 15px 18px 13px; }
+  .map-heading .section-kicker { margin: 0 0 3px; color: #7b9aa9; font-size: 0.64rem; }
+  .map-heading h3 { margin: 0; color: #2e485b; font: 500 1.2rem "Playfair Display", Georgia, serif; }
+  .map-state { color: #668394; font-size: 0.75rem; white-space: nowrap; }
+  .map-state::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: #68b49f; box-shadow: 0 0 0 4px rgba(104,180,159,0.13); }
+  #map { height: 62vh; min-height: 380px; }
+  .map-footer { color: #657d8d; background: rgba(245,249,250,0.88); border-color: rgba(148,174,187,0.2); }
+  .legend-item { color: #627989; }
+  .forecast-card { padding: 17px 18px; color: #4c6676; }
+  .forecast-card h3 { color: #2e485b; font: 500 1.17rem "Playfair Display", Georgia, serif; }
+  .pill { color: #4e6b7b; background: #e8f1f4; }
+  .pill.demo { color: #8d6840; background: #f7efdf; }
+  .pill.ally { color: #626695; background: #eeedf8; }
+  .pill.unverified { color: #657987; background: #edf2f4; border-color: #d6e1e6; }
+  .forecast-timeline { gap: 3px; }
+  .fh-slot { background: #dfe9ed; }
+  .fh-slot.calm { background: #75b9a2; }
+  .fh-slot.moderate { background: #dfb272; }
+  .fh-slot.peak { background: #cd7887; }
+  .side-panel { align-self: stretch; }
+  .tabs { border-color: rgba(148,174,187,0.2); background: rgba(236,244,247,0.7); }
+  .tab-btn { color: #647b8a; background: transparent; padding: 13px 10px; }
+  .tab-btn.active { color: #527f98; background: rgba(255,255,255,0.72); border-bottom-color: #6d9db0; }
+  .tab-content { padding: 16px; }
+  .field label, .ally-list h4 { color: #405c6e; }
+  .field input[type="text"], .field input[type="number"], .field textarea, .field select { color: #2d4658; border-color: rgba(132,163,180,0.36); border-radius: 7px; background: rgba(250,253,254,0.88); }
+  .field select { width: 100%; min-height: 38px; padding: 8px 10px; font-size: 0.86rem; }
+  .field input:focus, .field textarea:focus { outline: 3px solid rgba(117,174,191,0.2); border-color: #77a6b8; }
+  .checkbox-row { color: #536c7c; }
+  .checkbox-row input, input[type="checkbox"] { accent-color: #638fa5; }
+  .hint, .ally-item .meta { color: #758b99; }
+  .ally-list { border-color: rgba(148,174,187,0.23); }
+  .ally-item { border-color: rgba(142,170,187,0.28); border-radius: 7px; background: rgba(243,248,250,0.85); }
+  .link-btn { color: #527f98; }
+  .stats-row { gap: 7px; }
+  .stat-chip { color: #577181; background: #eaf2f5; }
+  .form-feedback { border-radius: 7px; }
+  footer { color: #728693; }
+  .leaflet-control-zoom a { color: #426477 !important; background: rgba(249,252,253,0.94) !important; }
+  .leaflet-bar, .leaflet-control-attribution { border-color: rgba(142,170,187,0.4) !important; }
+  @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } .side-panel { align-self: auto; } }
+  @media (max-width: 640px) {
+    .hero { justify-content: flex-start; padding: 36px 24px 9vh; }
+    .hero-shade { background: linear-gradient(180deg, rgba(8,18,30,0.02), rgba(8,18,30,0.08) 28%, rgba(8,18,30,0.2)); }
+    .hero-content { margin: 0; }
+    .hero h1 { font-size: 3.4rem; }
+    .hero-tagline { margin-top: 13px; font-size: 1.35rem; }
+    .hero-copy { margin-bottom: 22px; font-size: 0.94rem; }
+    header { align-items: flex-start; }
+    .header-right { justify-content: flex-start; }
+    .dashboard-intro { padding-top: 25px; }
+    .dashboard-intro h2 { font-size: 1.65rem; }
+    .toolbar, .filter-group, .meter-group { align-items: flex-start; }
+    .filter-group, .meter-group, .meter-wrap { width: 100%; }
+    #meter { flex: 1; }
+    .map-heading { align-items: flex-start; }
+    #map { height: 54vh; min-height: 310px; }
+    .map-footer { align-items: flex-start; }
+    .row-2 { gap: 7px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+  .hero { align-items: center; justify-content: flex-start; padding: 34px clamp(24px, 7vw, 108px); }
+  .hero-content { width: min(100%, 760px); margin: 0; padding-top: 40px; }
+  .hero-topline { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 28px; }
+  .hero-kicker { margin: 0; color: #e4d1a2; }
+  .hero-countdown { display: inline-flex; align-items: center; gap: 9px; padding: 8px 12px; border: 1px solid rgba(239,215,158,0.44); border-radius: 999px; color: #f5e8c7; background: rgba(15,26,38,0.5); backdrop-filter: blur(12px); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+  .hero-countdown::before { content: "✦"; color: #edcc79; }
+  .hero h1 { max-width: 760px; font-size: 4.8rem; line-height: 1.08; }
+  .hero-tagline { width: fit-content; position: relative; margin: 22px 0 12px; font-size: 1.4rem; }
+  .hero-tagline::after { content: ""; position: absolute; left: 0; bottom: -7px; width: 68px; height: 2px; background: #e3c36f; }
+  .hero-copy { max-width: 600px; margin: 22px 0 28px; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .hero-cta { min-height: 50px; border-color: rgba(224,196,119,0.72); background: linear-gradient(135deg, #947b45, #617f79); }
+  .hero-cta.secondary { color: #f4f7f5; background: rgba(20,35,48,0.25); border-color: rgba(238,246,247,0.55); }
+  .hero-cta:focus-visible { outline: 3px solid #f0d47c; outline-offset: 4px; }
+  @media (max-width: 640px) {
+    .hero { min-height: 100svh; align-items: flex-end; padding: 28px 22px 8vh; }
+    .hero-content { padding-top: 0; }
+    .hero-topline { align-items: flex-start; flex-direction: column; margin-bottom: 24px; }
+    .hero h1 { max-width: 520px; font-size: 3.25rem; }
+    .hero-tagline { font-size: 1.08rem; }
+    .hero-actions { width: 100%; }
+    .hero-cta { min-height: 46px; padding: 0 16px; }
+  }
+
+  header { background: rgba(13,25,40,0.76); border-bottom-color: rgba(218,235,243,0.18); }
+  header .tagline, .mode-badge, .header-reset { color: #e4edf2; }
+  .dashboard-intro .section-kicker { color: #c0d5df; }
+  .dashboard-intro h2, .dashboard-intro p:last-child { color: #f0f5f8; }
+  .toolbar { background: rgba(12,24,39,0.58); border-color: rgba(225,240,247,0.22); box-shadow: 0 12px 34px rgba(0,0,0,0.16), inset 0 1px rgba(255,255,255,0.1); }
+  button.filter { color: #dce8ee; background: rgba(225,239,245,0.12); border-color: rgba(225,239,245,0.15); }
+  button.filter.active { color: #fff; background: linear-gradient(135deg, #618ea6, #466e89); }
+  button.secondary { color: #e2edf2; background: rgba(220,237,245,0.12); border-color: rgba(220,237,245,0.24); }
+  button.danger-outline { color: #f2c6d0; background: rgba(110,44,59,0.3); border-color: rgba(224,149,164,0.4); }
+  #meter, #meter.high, #meter.sim { color: #f1f6f8; background: rgba(12,25,40,0.72); border-color: rgba(223,239,246,0.24); }
+  .meter-bar { background: rgba(226,239,245,0.2); border-color: rgba(226,239,245,0.25); }
+  .privacy-bar { color: #e1edf2; background: rgba(11,26,43,0.66); border-color: rgba(214,234,242,0.2); }
+  #statusBanner { color: #f5f8fa; background: rgba(12,26,42,0.88); border: 1px solid rgba(220,237,244,0.2); }
+  #statusBanner.loading, #statusBanner.success, #statusBanner.warning, #statusBanner.error { color: #f5f8fa; background: rgba(12,26,42,0.88); }
+  .map-card, .forecast-card, .side-panel { color: #e9f1f5; background: rgba(11,24,39,0.68); border-color: rgba(225,239,246,0.22); box-shadow: 0 14px 38px rgba(0,0,0,0.2), inset 0 1px rgba(255,255,255,0.1); }
+  .map-heading .section-kicker, .map-heading h3, .forecast-card h3 { color: #edf4f7; }
+  .map-state, .legend-item, .map-footer, .hint, .ally-item .meta { color: #c0d0d9; }
+  .map-footer { background: rgba(9,20,33,0.65); border-color: rgba(221,237,244,0.14); }
+  .forecast-card, #forecastSummary { color: #dce8ee !important; }
+  .forecast-axis { color: #c0d0d9; }
+  .tabs { background: rgba(7,18,31,0.48); border-color: rgba(221,237,244,0.16); }
+  .tab-btn { color: #cfdae0; background: transparent; }
+  .tab-btn.active { color: #fff; background: rgba(226,240,246,0.12); border-bottom-color: #9dc5d5; }
+  .field label, .ally-list h4, .checkbox-row { color: #e0eaf0; }
+  .field input[type="text"], .field input[type="number"], .field textarea, .field select { color: #f2f6f8; border-color: rgba(218,236,244,0.24); background: rgba(5,16,29,0.52); }
+  .field input::placeholder, .field textarea::placeholder { color: #a8bbc6; }
+  .field input:focus, .field textarea:focus { outline-color: rgba(148,198,217,0.3); border-color: #9ac1d1; }
+  .ally-list { border-color: rgba(221,237,244,0.18); }
+  .ally-item { color: #edf3f6; background: rgba(226,240,246,0.08); border-color: rgba(221,237,244,0.17); }
+  .link-btn { color: #b6dbea; }
+  .stat-chip { color: #dce8ee; background: rgba(224,239,245,0.12); }
+  .pill { color: #e4edf2; background: rgba(222,239,245,0.14); }
+  .pill.demo { color: #f4dfbb; background: rgba(133,95,43,0.4); }
+  .pill.live { color: #d7f0e5; background: rgba(42,112,83,0.42); }
+  .pill.ally { color: #e2e0fa; background: rgba(82,79,132,0.4); }
+  .pill.unverified { color: #d9e3e8; background: rgba(207,225,234,0.1); border-color: rgba(218,236,244,0.2); }
+  .form-feedback.error, .form-feedback.success, .form-feedback.warning { color: #f5f8fa; background: rgba(10,24,39,0.88); border-color: rgba(225,239,246,0.2); }
+  .hidden-allies summary { color: #cbd9e0; }
+  footer { color: #d2dfe5; }
+  .leaflet-control-zoom a { color: #edf4f7 !important; background: rgba(12,25,40,0.88) !important; }
+  .leaflet-control-attribution { background: rgba(12,25,40,0.65) !important; color: #e0eaf0 !important; }
+  .story-section, .page-section { min-height: 92svh; padding: clamp(72px, 10vh, 124px) clamp(22px, 7vw, 108px); scroll-margin-top: 20px; }
+  .story-section { display: flex; align-items: center; background: linear-gradient(180deg, rgba(10,22,35,0.3), rgba(8,21,34,0.6)); }
+  .insights-section { display: flex; align-items: center; background: rgba(15,35,46,0.36); }
+  .quiet-ally-section { display: flex; align-items: center; background: rgba(9,24,37,0.42); }
+  .ally-panel { width: min(100%, 760px); margin: 0 auto; }
+  .ally-tab-content { padding: 16px; }
+  .ally-section-intro { margin: 12px 0 24px; color: #d3e0e6; }
+  .insights-inner { width: min(100%, 1050px); margin: 0 auto; }
+  .section-heading { margin-bottom: 28px; }
+  .section-heading p:last-child { max-width: 650px; margin: 13px 0 0; color: #d3e0e6; line-height: 1.7; }
+  .insights-section .forecast-card { padding: clamp(20px, 4vw, 36px); border-radius: 12px; }
+  .insights-section .forecast-card h3 { font-size: 1.35rem; }
+  .best-window { display: block; margin-top: 16px; padding: 14px 16px; border-left: 3px solid #d6bd73; color: #f0dfb6; background: rgba(218,194,128,0.1); }
+  .best-window[hidden] { display: none; }
+  #bokehCanvas { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+  #hero, #story, #app-shell { position: relative; z-index: 1; }
+  #sectionNav { position: fixed; z-index: 30; top: 50%; right: 18px; display: grid; gap: 12px; transform: translateY(-50%); padding: 12px 9px; border: 1px solid rgba(226,240,246,0.2); border-radius: 999px; background: rgba(8,21,34,0.66); backdrop-filter: blur(12px); }
+  #sectionNav a { display: grid; width: 14px; height: 14px; place-items: center; border-radius: 50%; text-decoration: none; }
+  #sectionNav a span { width: 7px; height: 7px; border: 1px solid rgba(241,230,202,0.9); border-radius: 50%; background: transparent; transition: transform 180ms ease, background 180ms ease; }
+  #sectionNav a[aria-current="location"] span { transform: scale(1.25); border-color: #e4c66e; background: #e4c66e; box-shadow: 0 0 10px rgba(228,198,110,0.52); }
+  #sectionNav a:focus-visible { outline: 2px solid #f0d47c; outline-offset: 3px; }
+  .footer-section { min-height: 78svh; display: grid; place-items: center; background: rgba(5,16,27,0.7); }
+  .site-footer { width: min(100%, 900px); margin: 0; padding: 34px 20px; color: #e0eaee; text-align: center; }
+  .site-footer h2 { margin: 0 0 24px; color: #f3e5bf; font: 500 clamp(2rem, 4vw, 3.2rem)/1.15 "Playfair Display", Georgia, serif; }
+  .site-footer p { margin: 6px 0; font-size: 0.82rem; }
+  .site-footer .footer-hackathon { color: #b9d8d8; }
+  .site-footer .footer-privacy { margin-top: 6px; color: #f0dca9; }
+  .site-footer .footer-mode { margin: 6px auto 0; max-width: 650px; color: #adbec6; }
+  .site-footer .comfort-back-link { display: inline-flex; margin: 0 0 18px; color: #f5c15c; font-size: 0.82rem; text-decoration: none; }
+  .site-footer .comfort-back-link:hover { color: #ffe09a; text-decoration: underline; }
+  .comfort-section { min-height: 92svh; display: flex; align-items: center; padding: clamp(72px, 10vh, 124px) clamp(22px, 7vw, 108px); background: linear-gradient(135deg, rgba(7,18,30,0.44), rgba(17,35,46,0.6)); scroll-margin-top: 20px; }
+  .comfort-inner { width: min(100%, 1240px); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: center; gap: clamp(36px, 7vw, 96px); }
+  .comfort-visual { position: relative; width: min(100%, 430px); height: min(70vh, 720px); min-height: 440px; justify-self: center; }
+  .comfort-visual::before { content: ""; position: absolute; z-index: 0; inset: 9% -5%; border-radius: 28px; background: rgba(232,190,103,0.44); filter: blur(28px); opacity: 0.28; animation: comfort-glow 4s ease-in-out infinite; pointer-events: none; }
+  .comfort-image-frame { position: relative; z-index: 1; width: 100%; height: 100%; overflow: hidden; border: 1px solid rgba(241,222,174,0.42); border-radius: 18px; background: rgba(11,24,39,0.68); box-shadow: 0 20px 60px rgba(0,0,0,0.28), inset 0 1px rgba(255,255,255,0.16); }
+  .comfort-image { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 58%; animation: comfort-drift 18s ease-in-out infinite alternate; }
+  .comfort-copy { max-width: 610px; }
+  .comfort-copy .section-kicker { margin-bottom: 20px; color: #e4d1a2; }
+  .comfort-quote { margin: 0 0 18px; color: #eef4f5; font: 500 2rem/1.3 "Playfair Display", Georgia, serif; }
+  .comfort-quote-primary { color: #f5e8c8; font-size: 3rem; line-height: 1.18; }
+  .comfort-quote-final { color: #e4c66e; }
+  .comfort-support { max-width: 460px; margin: 26px 0 0; color: #c4d2d9; font-size: 0.95rem; line-height: 1.7; }
+  .comfort-quote.reveal, .comfort-support.reveal { transition-delay: var(--reveal-delay, 0ms); }
+  @keyframes comfort-drift { from { transform: scale(1); } to { transform: scale(1.06); } }
+  @keyframes comfort-glow { 0%, 100% { opacity: 0.18; } 50% { opacity: 0.5; } }
+  @media (max-width: 760px) {
+    .comfort-section { min-height: auto; padding: 76px 22px; }
+    .comfort-inner { grid-template-columns: minmax(0, 1fr); gap: 34px; }
+    .comfort-visual { width: min(100%, 360px); height: 45vh; min-height: 250px; max-height: 45vh; }
+    .comfort-copy { width: 100%; margin: 0 auto; }
+    .comfort-quote { font-size: 1.55rem; }
+    .comfort-quote-primary { font-size: 2.2rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .comfort-image { animation: none; transform: none; }
+    .comfort-visual::before { animation: none; opacity: 0.28; }
+  }
+  button.primary { color: #fff; background: linear-gradient(135deg, #39766f, #356875); border: 1px solid rgba(226,198,115,0.72); box-shadow: 0 7px 18px rgba(5,16,27,0.2); }
+  button.filter.active { color: #fff; background: linear-gradient(135deg, #39766f, #356875); border-color: #dfc36f; box-shadow: 0 5px 15px rgba(20,53,60,0.3); }
+  .story-section h2::after, .section-heading h2::after, .dashboard-intro h2::after { content: ""; display: block; width: 58px; height: 2px; margin-top: 14px; background: linear-gradient(90deg, #dfc36f, #70afa0); }
+  :focus-visible { outline: 3px solid #e4c66e; outline-offset: 3px; }
+  @media (max-width: 640px) { #sectionNav { display: none; } }
+  @media (prefers-reduced-motion: reduce) { #bokehCanvas { display: none; } }
+  .story-inner { width: min(100%, 1240px); margin: 0 auto; }
+  .story-section .section-kicker, .section-heading .section-kicker { color: #e4d1a2; }
+  .story-section h2, .section-heading h2 { max-width: 820px; margin: 0; color: #f0f5f8; font: 500 clamp(2rem, 4vw, 3.35rem)/1.12 "Playfair Display", Georgia, serif; }
+  .story-intro { max-width: 660px; margin: 14px 0 34px; color: #d3e0e6; }
+  .story-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .story-card { min-height: 238px; padding: 24px; border: 1px solid rgba(226,240,246,0.22); border-radius: 10px; background: rgba(13,29,44,0.64); box-shadow: inset 0 1px rgba(255,255,255,0.1), 0 18px 40px rgba(0,0,0,0.16); backdrop-filter: blur(16px); }
+  .story-icon { display: block; margin-bottom: 20px; font-size: 2rem; }
+  .story-card h3 { margin: 0 0 10px; color: #f4e4bc; font: 500 1.35rem "Playfair Display", Georgia, serif; }
+  .story-quote { margin: 0 0 17px; color: #e0e9ed; font-style: italic; line-height: 1.65; }
+  .section-quote { margin: 12px 0 0; color: #e4d1a2; font: italic 1.1rem/1.5 "DM Sans", sans-serif; }
+  .story-fact { display: block; padding-top: 12px; border-top: 1px solid rgba(225,239,245,0.15); color: #b6d2d7; font-size: 0.82rem; }
+  .promise-strip { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-top: 30px; padding: 16px 0; border-top: 1px solid rgba(229,211,162,0.42); border-bottom: 1px solid rgba(229,211,162,0.22); color: #f0e2bd; }
+  .promise-strip blockquote { margin: 0; font-style: italic; }
+  .reveal { opacity: 0; transform: translateY(14px); transition: opacity 500ms ease var(--reveal-delay, 0ms), transform 500ms ease var(--reveal-delay, 0ms); }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  @media (max-width: 760px) {
+    .story-section, .page-section { min-height: auto; padding: 76px 22px; }
+    .story-grid { grid-template-columns: 1fr; }
+    .story-card { min-height: 0; padding: 20px; }
+    .story-icon { margin-bottom: 12px; }
+    .promise-strip { flex-direction: column; }
+  }
+  @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
+  .map-dashboard-section { padding-top: 40px; padding-bottom: 48px; background: rgba(7,18,30,0.28); }
+  .dashboard-intro { max-width: 1540px; padding: 18px clamp(18px, 4vw, 58px) 20px; }
+  .dashboard-intro .section-kicker { color: #e4d1a2; }
+  .dashboard-intro h2 { color: #f0f5f8; font-size: clamp(2.2rem, 4vw, 3.2rem); }
+  .dashboard-intro p:last-child { color: #d3e0e6; }
+  .zones-skeleton { display: grid; gap: 8px; padding: 10px 0 4px; }
+  .zones-skeleton[hidden] { display: none; }
+  .zones-skeleton span { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, rgba(220,237,245,0.08), rgba(220,237,245,0.22), rgba(220,237,245,0.08)); background-size: 220% 100%; animation: skeleton-sweep 1.4s ease-in-out infinite; }
+  .zones-skeleton span:nth-child(2) { width: 76%; }
+  @keyframes skeleton-sweep { to { background-position: -220% 0; } }
+  @media (prefers-reduced-motion: reduce) { .zones-skeleton span { animation: none; } }
+</style>
+</head>
+<body>
+
+<canvas id="bokehCanvas" aria-hidden="true"></canvas>
+<nav id="sectionNav" aria-label="Page sections">
+  <a href="#hero" aria-label="Section 1: Welcome" title="Welcome"><span></span></a>
+  <a href="#story" aria-label="Section 2: Who we help" title="Who we help"><span></span></a>
+  <a href="#map-dashboard" aria-label="Section 3: Live Quiet Map" title="Live Quiet Map"><span></span></a>
+  <a href="#insights" aria-label="Section 4: Forecast and insights" title="Forecast and insights"><span></span></a>
+  <a href="#quiet-ally" aria-label="Section 5: Quiet Ally" title="Quiet Ally"><span></span></a>
+  <a href="#closing" aria-label="Section 6: About SilentHours" title="About SilentHours"><span></span></a>
+</nav>
+
+<section class="hero" id="hero" aria-labelledby="heroTitle">
+  <div class="hero-shade" aria-hidden="true"></div>
+  <div class="hero-content">
+    <div class="hero-topline">
+      <p class="hero-kicker">SilentHours · A quieter kind of community</p>
+      <div id="heroCountdown" class="hero-countdown" aria-label="Countdown to New Year">New Year is near</div>
+    </div>
+    <h1 id="heroTitle">The season gets loud. We help you stay calm.</h1>
+    <p class="hero-tagline">Wherever you feel safe, we're there.</p>
+    <p class="hero-copy">A calm corner for pets, children, and elders when the city fills with fireworks, crowds, and sudden noise.</p>
+    <div class="hero-actions">
+      <a class="hero-cta" href="#map-dashboard">Explore Safe Places <span aria-hidden="true">↘</span></a>
+      <a class="hero-cta secondary" href="#story">How it works <span aria-hidden="true">↓</span></a>
+    </div>
+  </div>
+</section>
+
+<section class="story-section" id="story" aria-labelledby="storyTitle">
+  <div class="story-inner">
+    <p class="section-kicker">We save you</p>
+    <h2 id="storyTitle">When the city explodes, we keep them safe.</h2>
+    <p class="story-intro">A little warning and a nearby calm corner can make a noisy night feel more manageable for the people and animals we care for.</p>
+    <div class="story-grid">
+      <article class="story-card reveal" style="--reveal-delay:0ms">
+        <span class="story-icon" aria-hidden="true">🐕</span>
+        <h3>Pets</h3>
+        <blockquote class="story-quote">“Every burst shouldn't mean every scare.”</blockquote>
+        <span class="story-fact">Dogs can hear higher-frequency sounds than humans can.</span>
+      </article>
+      <article class="story-card reveal" style="--reveal-delay:100ms">
+        <span class="story-icon" aria-hidden="true">🧒</span>
+        <h3>Sensory-sensitive children</h3>
+        <blockquote class="story-quote">“Loud is not fun for everyone.”</blockquote>
+        <span class="story-fact">Unpredictable sound can be harder to process than steady background noise.</span>
+      </article>
+      <article class="story-card reveal" style="--reveal-delay:200ms">
+        <span class="story-icon" aria-hidden="true">👴</span>
+        <h3>Grandparents</h3>
+        <blockquote class="story-quote">“A sudden cracker shouldn't wake the whole night.”</blockquote>
+        <span class="story-fact">Sudden loud sounds can startle people of every age.</span>
+      </article>
+    </div>
+    <div class="promise-strip">
+      <blockquote>“SilentHours finds them a calm corner — before the first cracker bursts.”</blockquote>
+    </div>
+  </div>
+</section>
+
+<div id="app-shell">
+<header>
+  <div>
+    <h1>SilentHours</h1>
+    <div class="tagline">Wherever you feel safe, we're there.</div>
+  </div>
+  <div class="header-right">
+    <div id="modeBadge" class="mode-badge demo">Initializing…</div>
+    <button id="resetLocalBtn" type="button" class="header-reset" title="Clear local prototype reports and Quiet Allies">Reset Local Data</button>
+  </div>
+</header>
+
+<section class="page-section map-dashboard-section" id="map-dashboard" aria-labelledby="dashboardTitle">
+<section class="dashboard-intro" aria-labelledby="dashboardTitle">
+  <p class="section-kicker">Community soundscape</p>
+  <h2 id="dashboardTitle">Live Quiet Map</h2>
+  <p class="section-quote">“See the noise before it finds you.”</p>
+  <p>Explore community-reported noise, calm spaces, and quieter routes. Reports use the local API; Quiet Ally listings stay on this device.</p>
+</section>
+
+<div class="toolbar">
+  <div class="filter-group" role="group" aria-label="Persona filters">
+    <button class="filter active" data-persona="all" aria-pressed="true">All</button>
+    <button class="filter" data-persona="pet_safe" aria-pressed="false">🐾 Pet-Safe</button>
+    <button class="filter" data-persona="sensory_safe" aria-pressed="false">🧠 Sensory-Safe</button>
+    <button class="filter" data-persona="senior" aria-pressed="false">👴 Senior / Study</button>
+    <label style="font-size:0.8rem; display:inline-flex; align-items:center; gap:4px; margin-left:4px; cursor:pointer; color:#334155;">
+      <input type="checkbox" id="showDemoToggle" checked>
+      Show Demo Data
+    </label>
+  </div>
+
+  <div class="meter-group">
+    <button id="micBtn" aria-label="Toggle microphone noise meter">🎤 Start Noise Meter</button>
+    <button id="simMeterBtn" class="secondary small" aria-label="Toggle simulated demo noise meter">🧪 Demo Meter</button>
+    <div class="meter-wrap">
+      <div class="meter-bar" aria-hidden="true"><div id="meterBarFill" class="meter-bar-fill"></div></div>
+      <span id="meter">Estimated noise: --</span>
+    </div>
+    <button id="refreshBtn" class="secondary small" title="Refresh map data">↻ Refresh</button>
+  </div>
+</div>
+
+<div class="privacy-bar">
+  <span>🔒 <strong>Privacy-first:</strong> Raw audio is processed locally in your browser via Web Audio API and is <strong>never recorded or uploaded</strong>. Noise numbers are <strong>uncalibrated estimates</strong>, not certified dB SPL.</span>
+  <span>⚠️ <strong>Demo Data</strong> is dashed &amp; labeled. Submitted reports use the local API and auto-expire after <strong>60 minutes</strong>.</span>
+</div>
+
+<div id="statusBanner" role="status" aria-live="polite">
+  <span id="statusText"></span>
+  <button id="statusClose" class="secondary small" style="background:rgba(255,255,255,0.7);">✕</button>
+</div>
+
+<main class="layout">
+  <section class="map-column">
+    <div class="map-card">
+      <div class="map-heading">
+        <div><p class="section-kicker">Community soundscape</p><h3>Quiet-space map</h3></div>
+        <span class="map-state">Local prototype</span>
+      </div>
+      <div id="map"></div>
+      <div class="map-footer">
+        <div class="legend">
+          <span class="legend-item"><span class="swatch green"></span>Calm (&lt;60)</span>
+          <span class="legend-item"><span class="swatch orange"></span>Moderate (60–84)</span>
+          <span class="legend-item"><span class="swatch red"></span>High (85+)</span>
+          <span class="legend-item"><span class="swatch local"></span>Local Report (ring)</span>
+          <span class="legend-item"><span class="swatch ally"></span>Quiet Ally (unverified)</span>
+          <span class="legend-item"><span class="swatch demo"></span>Demo Data (dashed)</span>
+        </div>
+        <div class="hint" style="margin:0;">💡 Click anywhere on the map to pick coordinates for a report or Quiet Ally.</div>
+      </div>
+    </div>
+
+  </section>
+
+  <aside class="side-panel">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="reportTab">📢 Report Noise</button>
+      <button class="tab-btn" data-tab="allyTab">🏠 Quiet Ally</button>
+    </div>
+
+    <!-- REPORT TAB -->
+    <div id="reportTab" class="tab-content active">
+      <div class="stats-row">
+        <span class="stat-chip" id="statLive">Live: 0</span>
+        <span class="stat-chip" id="statAllies">Allies: 0</span>
+        <span class="stat-chip" id="statDemo">Demo: 4</span>
+      </div>
+
+      <form id="reportForm">
+        <div class="inline-actions">
+          <button type="button" id="gpsReportBtn" class="secondary small">📍 Use My Location</button>
+          <button type="button" id="useMeterBtn" class="secondary small">🎤 Use Meter Reading</button>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="reportLat">Latitude *</label>
+            <input id="reportLat" type="number" step="0.000001" min="-90" max="90" required placeholder="8.5241">
+          </div>
+          <div class="field">
+            <label for="reportLng">Longitude *</label>
+            <input id="reportLng" type="number" step="0.000001" min="-180" max="180" required placeholder="76.9366">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="reportNoise">Estimated Noise Level (0–130, uncalibrated) *</label>
+          <input id="reportNoise" type="number" min="0" max="130" required placeholder="e.g. 72">
+          <div class="hint">Relative estimate only — never treated as verified dB SPL.</div>
+        </div>
+
+        <div class="field">
+          <label for="reportCategory">Noise Category *</label>
+          <select id="reportCategory" required>
+            <option value="quiet">Quiet</option>
+            <option value="moderate">Moderate</option>
+            <option value="loud">Loud</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="reportNote">Short Note (optional, max 200 chars)</label>
+          <textarea id="reportNote" rows="2" maxlength="200" placeholder="e.g. Fireworks near junction, loud speakers"></textarea>
+        </div>
+
+        <div class="field">
+          <label>Helpful For / Tags (optional)</label>
+          <div class="checkbox-row">
+            <label><input type="checkbox" name="reportPersona" value="pet_safe"> 🐾 Pet-Safe</label>
+            <label><input type="checkbox" name="reportPersona" value="sensory_safe"> 🧠 Sensory-Safe</label>
+            <label><input type="checkbox" name="reportPersona" value="senior"> 👴 Senior/Study</label>
+          </div>
+        </div>
+
+        <button type="submit" id="submitReportBtn" class="primary full-btn">Submit Noise Report</button>
+        <div id="reportFeedback" class="form-feedback" role="status" aria-live="polite"></div>
+        <div class="hint" style="margin-top:8px;">Reports are submitted to the local API and expire after 60 minutes.</div>
+      </form>
+
+      <div class="ally-list">
+        <h4>Active Reports (<span id="reportListCount">0</span>)</h4>
+        <div id="zonesLoading" class="zones-skeleton" aria-hidden="true" hidden><span></span><span></span><span></span></div>
+        <div id="reportListContainer"><div class="hint">No active reports yet. Submit one above to see it on the map.</div></div>
+      </div>
+    </div>
+
+  </aside>
+</main>
+ </section>
+
+<section class="page-section insights-section" id="insights" aria-labelledby="insightsTitle">
+  <div class="insights-inner">
+    <div class="section-heading reveal">
+      <p class="section-kicker">Forecast / insights</p>
+      <h2 id="insightsTitle">Know before it gets loud</h2>
+      <p class="section-quote">“Quiet has a schedule.”</p>
+    </div>
+    <div class="forecast-card reveal">
+      <h3>
+        <span>🕒 Calm-Hour Forecast</span>
+        <span id="forecastBadge" class="pill demo">DEMO FORECAST</span>
+      </h3>
+      <div id="forecastSummary" style="color:#334155;">Loading illustrative festive calm-hour guidance…</div>
+      <div id="forecastTimeline" class="forecast-timeline" aria-label="Illustrative 24-hour festive noise timeline"></div>
+      <div class="forecast-axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+      <div class="hint" style="margin-top:6px;">
+        <span style="color:#16a34a; font-weight:700;">■</span> Illustrative Calm &nbsp;
+        <span style="color:#d97706; font-weight:700;">■</span> Moderate &nbsp;
+        <span style="color:#dc2626; font-weight:700;">■</span> Typical Festive Peak — <em>Demo estimate only, NOT based on real-world measurements.</em>
+      </div>
+      <div id="forecastWindows" class="forecast-windows"></div>
+      <div id="bestQuietWindow" class="best-window" hidden></div>
+    </div>
+  </div>
+</section>
+
+<section class="page-section quiet-ally-section" id="quiet-ally" aria-labelledby="allySectionTitle">
+  <div class="story-inner">
+    <div class="section-heading reveal">
+      <p class="section-kicker">Quiet Ally</p>
+      <h2 id="allySectionTitle">Cafes and libraries that welcome you tonight</h2>
+      <p class="section-quote">“Kind doors stay open late.”</p>
+      <p class="ally-section-intro">Quiet Ally data stays on this device; listings are unverified.</p>
+    </div>
+    <aside class="side-panel ally-panel reveal">
+      <div id="allyTab" class="ally-tab-content">
+        <form id="allyForm">
+          <div class="inline-actions">
+            <button type="button" id="gpsAllyBtn" class="secondary small">📍 Use My Location</button>
+          </div>
+
+          <div class="field">
+            <label for="allyName">Space Name *</label>
+            <input id="allyName" type="text" minlength="2" maxlength="120" required placeholder="e.g. Quiet Courtyard Reading Room">
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label for="allyLat">Latitude *</label>
+              <input id="allyLat" type="number" step="0.000001" min="-90" max="90" required placeholder="8.5241">
+            </div>
+            <div class="field">
+              <label for="allyLng">Longitude *</label>
+              <input id="allyLng" type="number" step="0.000001" min="-180" max="180" required placeholder="76.9366">
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Persona Tags * (pick at least one)</label>
+            <div class="checkbox-row">
+              <label><input type="checkbox" name="allyPersona" value="pet_safe"> 🐾 Pet-Safe</label>
+              <label><input type="checkbox" name="allyPersona" value="sensory_safe"> 🧠 Sensory-Safe</label>
+              <label><input type="checkbox" name="allyPersona" value="senior"> 👴 Senior/Study</label>
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label for="allyHours">Quiet Hours (optional)</label>
+              <input id="allyHours" type="text" maxlength="80" placeholder="09:00 - 20:00">
+            </div>
+            <div class="field">
+              <label for="allyRadius">Alert Radius km</label>
+              <input id="allyRadius" type="number" step="0.1" min="0.1" max="25" value="1.0">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="allyNote">Details (optional)</label>
+            <input id="allyNote" type="text" maxlength="200" placeholder="AC room, water bowl, shaded seating…">
+          </div>
+
+          <div class="field">
+            <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-weight:500;">
+              <input type="checkbox" id="allyAlerts">
+              Save a future alert-radius preference (not active in this local prototype)
+            </label>
+          </div>
+
+          <button type="submit" id="submitAllyBtn" class="primary full-btn">Register Quiet Ally</button>
+          <div id="allyFeedback" class="form-feedback" role="status" aria-live="polite"></div>
+        </form>
+
+        <div class="ally-list">
+          <h4>Active Quiet Allies (<span id="allyCountLabel">0</span>)</h4>
+          <div id="allyListContainer"><div class="hint">No active community Quiet Allies yet.</div></div>
+          <details id="hiddenAlliesWrap" class="hidden-allies" style="display:none;">
+            <summary>Hidden Quiet Allies (<span id="hiddenAllyCountLabel">0</span>)</summary>
+            <div id="hiddenAllyListContainer"></div>
+          </details>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="comfort-section" id="comfort-zone" aria-labelledby="comfortTitle">
+  <div class="comfort-inner">
+    <div class="comfort-visual reveal" aria-label="Snowman glowing with warm lights in a snowy forest">
+      <div class="comfort-image-frame">
+        <img class="comfort-image" src="snow.jpeg" alt="A snowman glowing with warm lights in a snowy forest">
+      </div>
+    </div>
+    <div class="comfort-copy">
+      <p class="section-kicker">Your comfort zone</p>
+      <h2 class="comfort-quote comfort-quote-primary reveal" id="comfortTitle" style="--reveal-delay:80ms">“Don't panic — we are here for you.”</h2>
+      <p class="comfort-quote reveal" style="--reveal-delay:180ms">“Breathe. The loud world can wait outside.”</p>
+      <p class="comfort-quote comfort-quote-final reveal" style="--reveal-delay:280ms">“Your comfort zone is here.”</p>
+      <p class="comfort-support reveal" style="--reveal-delay:380ms">SilentHours keeps a quiet corner ready — for pets, kids and grandparents.</p>
+    </div>
+  </div>
+</section>
+
+<section class="page-section footer-section" id="closing" aria-labelledby="footerTitle">
+  <footer class="site-footer">
+    <a class="comfort-back-link" href="index.html">← Back to comfort</a>
+    <h2 id="footerTitle">“Wherever you need calm, we're here.”</h2>
+    <p class="footer-hackathon">Built for Winter Hacks × AWS Builder Center</p>
+    <p class="footer-privacy">Audio never leaves your device.</p>
+    <p class="footer-mode">Local demo: Lambda handlers with an in-memory store. AWS cloud deployment is not active.</p>
+  </footer>
+</section>
+</div>
+
+<script>
+const CFG = window.SILENTHOURS_CONFIG || {};
+const API_BASE_URL = String(CFG.API_BASE_URL || "").trim().replace(/\/+$/, "");
+const IS_LOCAL_API = API_BASE_URL === "http://127.0.0.1:3000";
+const REPORT_TTL_SECONDS = (Number(CFG.REPORT_TTL_MINUTES) || 60) * 60;
+const REFRESH_MS = (Number(CFG.REFRESH_INTERVAL_SECONDS) || 60) * 1000;
+const DEFAULT_CENTER = Array.isArray(CFG.DEFAULT_CENTER) ? CFG.DEFAULT_CENTER : [8.5241, 76.9366];
+const DEFAULT_ZOOM = Number(CFG.DEFAULT_ZOOM) || 14;
+const IS_LIVE_CONFIGURED = API_BASE_URL.length > 0;
+
+// Preserved Phase 1 Demo Spots (clearly separated from live reports)
+const DEMO_SPOTS = [
+  { name: "Public Library Reading Room (Demo)", lat: 8.5241, lng: 76.9366, noise: 35, personas: ["sensory_safe", "senior"] },
+  { name: "Pet Park Corner (Demo)",             lat: 8.5270, lng: 76.9400, noise: 42, personas: ["pet_safe"] },
+  { name: "Town Square Festival (Demo)",        lat: 8.5200, lng: 76.9330, noise: 91, personas: [] },
+  { name: "Main Junction Market (Demo)",        lat: 8.5230, lng: 76.9420, noise: 78, personas: [] },
+];
+
+const PERSONA_LABELS = {
+  pet_safe: "🐾 Pet-Safe",
+  sensory_safe: "🧠 Sensory-Safe",
+  senior: "👴 Senior/Study",
+};
+
+const STORAGE_KEYS = {
+  reports: "silenthours_prototype_reports_v1",
+  allies: "silenthours_prototype_allies_v1",
+  prefs: "silenthours_prototype_prefs_v1",
+};
+
+const DEFAULT_FORECAST = {
+  summary: "Illustrative demo guidance only (NOT based on real measurements): early mornings and late nights are typically quieter during festive periods.",
+  status: "demo_forecast",
+  quiet_windows: [
+    "06:00 - 09:00 (estimated calmer morning)",
+    "13:30 - 16:00 (estimated afternoon dip)",
+    "22:00 - 06:00 (estimated quieter overnight)",
+  ],
+  // 24 illustrative hourly buckets (00:00 -> 23:00): calm | moderate | peak
+  hourly_demo: [
+    "calm","calm","calm","calm","calm","calm",
+    "calm","calm","calm","moderate","moderate","moderate",
+    "moderate","calm","calm","calm","moderate","moderate",
+    "peak","peak","peak","peak","moderate","calm"
+  ],
+  is_estimate: true,
+};
+
+let currentPersona = "all";
+let showDemoData = true;
+let liveReports = [];
+let quietAllies = [];
+let forecastData = DEFAULT_FORECAST;
+let mapMarkers = [];
+let pickMarker = null;
+let latestMeterValue = null;
+let latestMeterSimulated = false;
+let activeTab = "reportTab";
+let apiHealthy = false;
+
+function updateNewYearCountdown() {
+  const now = new Date();
+  const newYear = new Date(now.getFullYear() + 1, 0, 1);
+  const remainingHours = Math.max(0, Math.floor((newYear - now) / 3600000));
+  const days = Math.floor(remainingHours / 24);
+  const hours = remainingHours % 24;
+  document.getElementById("heroCountdown").textContent = `${days}d ${String(hours).padStart(2, "0")}h to New Year`;
+}
+updateNewYearCountdown();
+setInterval(updateNewYearCountdown, 60000);
+
+function readStorage(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return parsed ?? fallback;
+  } catch (err) {
+    console.warn("localStorage read failed:", err);
+    return fallback;
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (err) {
+    console.warn("localStorage write failed:", err);
+  }
+}
+
+function saveLocalState() {
+  if (IS_LIVE_CONFIGURED && !IS_LOCAL_API) return;
+  if (!IS_LOCAL_API) writeStorage(STORAGE_KEYS.reports, liveReports.filter(isReportActive));
+  writeStorage(STORAGE_KEYS.allies, quietAllies);
+  writeStorage(STORAGE_KEYS.prefs, { showDemoData });
+}
+
+function loadLocalState() {
+  if (IS_LIVE_CONFIGURED && !IS_LOCAL_API) return;
+  const prefs = readStorage(STORAGE_KEYS.prefs, {});
+  if (typeof prefs.showDemoData === "boolean") {
+    showDemoData = prefs.showDemoData;
+    document.getElementById("showDemoToggle").checked = showDemoData;
+  }
+
+  const storedReports = IS_LOCAL_API ? [] : readStorage(STORAGE_KEYS.reports, []);
+  if (!IS_LOCAL_API && Array.isArray(storedReports)) {
+    const valid = storedReports.filter((r) =>
+      r && typeof r === "object" &&
+      Number.isFinite(Number(r.lat)) &&
+      Number.isFinite(Number(r.lng)) &&
+      Number.isFinite(Number(r.estimated_noise)) &&
+      isReportActive(r)
+    );
+    const prunedCount = storedReports.length - valid.length;
+    liveReports = valid;
+    if (prunedCount > 0) {
+      writeStorage(STORAGE_KEYS.reports, valid);
+    }
+  }
+
+  const storedAllies = readStorage(STORAGE_KEYS.allies, []);
+  if (Array.isArray(storedAllies)) {
+    quietAllies = storedAllies
+      .filter((a) =>
+        a && typeof a === "object" &&
+        typeof a.name === "string" &&
+        Number.isFinite(Number(a.lat)) &&
+        Number.isFinite(Number(a.lng))
+      )
+      .map((a) => ({ ...a, verified: false })); // Never auto-verify local allies
+  }
+}
+
+function showFormFeedback(elId, message, kind = "error") {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.textContent = message;
+  el.className = `form-feedback show ${kind}`;
+}
+
+function clearFormFeedback(elId) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.textContent = "";
+  el.className = "form-feedback";
+}
+
+// Map setup
+const map = L.map("map").setView(DEFAULT_CENTER, DEFAULT_ZOOM);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  attribution: "© OpenStreetMap contributors",
+}).addTo(map);
+
+// Pre-fill default center coordinates for convenience
+document.getElementById("reportLat").value = DEFAULT_CENTER[0].toFixed(4);
+document.getElementById("reportLng").value = DEFAULT_CENTER[1].toFixed(4);
+document.getElementById("allyLat").value = DEFAULT_CENTER[0].toFixed(4);
+document.getElementById("allyLng").value = DEFAULT_CENTER[1].toFixed(4);
+
+// Click on map to set coordinates in the active tab form
+map.on("click", (e) => {
+  const lat = Number(e.latlng.lat.toFixed(6));
+  const lng = Number(e.latlng.lng.toFixed(6));
+  if (activeTab === "allyTab") {
+    document.getElementById("allyLat").value = lat;
+    document.getElementById("allyLng").value = lng;
+  } else {
+    document.getElementById("reportLat").value = lat;
+    document.getElementById("reportLng").value = lng;
+  }
+  if (pickMarker) map.removeLayer(pickMarker);
+  pickMarker = L.circleMarker([lat, lng], {
+    radius: 7,
+    color: "#0f766e",
+    fillColor: "#14b8a6",
+    fillOpacity: 0.45,
+    weight: 2,
+    dashArray: "3,3",
+  }).addTo(map).bindPopup(`Selected point:<br><code>${lat}, ${lng}</code>`).openPopup();
+});
+
+// Safe HTML escaping to prevent XSS in popups and dynamic lists
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function colorFor(noise) {
+  if (noise >= 85) return "#dc2626";
+  if (noise >= 60) return "#ea580c";
+  return "#16a34a";
+}
+
+function formatAge(createdAtSec) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const mins = Math.max(0, Math.floor((nowSec - Number(createdAtSec || nowSec)) / 60));
+  if (mins === 0) return "just now";
+  if (mins === 1) return "1 min ago";
+  return `${mins} mins ago`;
+}
+
+function isReportActive(report) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const created = Number(report.created_at || 0);
+  const expires = Number(report.expires_at || (created + REPORT_TTL_SECONDS));
+  if (expires <= nowSec) return false;
+  if (created > 0 && (nowSec - created) > REPORT_TTL_SECONDS) return false;
+  return true;
+}
+
+function setModeBadge(text, kind) {
+  const badge = document.getElementById("modeBadge");
+  badge.textContent = text;
+  badge.className = `mode-badge ${kind}`;
+}
+
+let bannerTimer = null;
+function showBanner(text, kind = "loading", autoHideMs = 0) {
+  const el = document.getElementById("statusBanner");
+  document.getElementById("statusText").textContent = text;
+  el.className = `show ${kind}`;
+  if (bannerTimer) clearTimeout(bannerTimer);
+  if (autoHideMs > 0) {
+    bannerTimer = setTimeout(() => { el.className = ""; }, autoHideMs);
+  }
+}
+
+document.getElementById("statusClose").addEventListener("click", () => {
+  document.getElementById("statusBanner").className = "";
+});
+
+function personaMatches(personas) {
+  if (currentPersona === "all") return true;
+  return Array.isArray(personas) && personas.includes(currentPersona);
+}
+
+function formatPersonaPills(personas) {
+  if (!Array.isArray(personas) || personas.length === 0) return "None";
+  return personas.map((p) => PERSONA_LABELS[p] || escapeHtml(p)).join(", ");
+}
+
+function formatRemaining(report) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const created = Number(report.created_at || nowSec);
+  const expires = Number(report.expires_at || (created + REPORT_TTL_SECONDS));
+  const minsLeft = Math.max(0, Math.ceil((expires - nowSec) / 60));
+  return `${minsLeft}m left`;
+}
+
+function renderMarkers() {
+  mapMarkers.forEach((m) => map.removeLayer(m));
+  mapMarkers = [];
+
+  // Client-side enforcement of 60-minute expiration (+ prune localStorage)
+  const beforeLen = liveReports.length;
+  liveReports = liveReports.filter(isReportActive);
+  if (liveReports.length !== beforeLen && !IS_LIVE_CONFIGURED) {
+    saveLocalState();
+  }
+
+  // 1. Demo spots (dashed ring so never confused with user-submitted reports)
+  if (showDemoData) {
+    DEMO_SPOTS
+      .filter((s) => personaMatches(s.personas))
+      .forEach((s) => {
+        const c = colorFor(s.noise);
+        const m = L.circleMarker([s.lat, s.lng], {
+          radius: 10,
+          color: c,
+          fillColor: c,
+          fillOpacity: 0.35,
+          weight: 2,
+          dashArray: "4,4",
+        }).bindPopup(`
+          <span class="popup-badge demo">DEMO DATA</span>
+          <div class="popup-title">${escapeHtml(s.name)}</div>
+          <div>Estimated noise: <strong>${s.noise}</strong> (demo placeholder)</div>
+          <div class="popup-meta">Tags: ${formatPersonaPills(s.personas)}<br><em>Not a real-world measurement</em></div>
+        `);
+        m.addTo(map);
+        mapMarkers.push(m);
+      });
+  }
+
+  // 2. Submitted noise reports (solid circle; blue outer ring for local prototype)
+  liveReports
+    .filter((r) => personaMatches(r.personas))
+    .forEach((r) => {
+      const estimate = Number(r.estimated_noise);
+      const categoryNoise = { quiet: 45, calm: 45, low: 50, moderate: 72, medium: 72, loud: 90, high: 90 };
+      const noise = Number.isFinite(estimate) ? estimate : (categoryNoise[r.noise_category] ?? 72);
+      const c = colorFor(noise);
+      const isLocal = IS_LOCAL_API || String(r.report_id || "").startsWith("local-") || !IS_LIVE_CONFIGURED;
+      const ageLabel = formatAge(r.created_at);
+      const remLabel = formatRemaining(r);
+      const noiseLabel = Number.isFinite(estimate)
+        ? `Estimated noise: <strong>${noise}</strong> (uncalibrated)`
+        : `Noise category: <strong>${escapeHtml(r.noise_category || "unknown")}</strong>`;
+      const m = L.circleMarker([Number(r.lat), Number(r.lng)], {
+        radius: 11,
+        color: isLocal ? "#0284c7" : c,
+        fillColor: c,
+        fillOpacity: 0.78,
+        weight: isLocal ? 3 : 2,
+      }).bindPopup(`
+        <span class="popup-badge ${isLocal ? "local" : "live"}">${isLocal ? "LOCAL API REPORT" : "LIVE REPORT"}</span>
+        <div class="popup-title">${noiseLabel}</div>
+        ${r.note ? `<div>${escapeHtml(r.note)}</div>` : ""}
+        <div class="popup-meta">
+          Reported: ${escapeHtml(ageLabel)} · ${escapeHtml(remLabel)}<br>
+          Tags: ${formatPersonaPills(r.personas)}<br>
+          <em>${r.is_simulated ? "Simulated Demo Meter reading" : "Uncalibrated estimate"} — not verified dB SPL</em>
+        </div>
+      `);
+      m.addTo(map);
+      mapMarkers.push(m);
+    });
+
+  // 3. Quiet Ally locations (indigo square-ring marker)
+  quietAllies
+    .filter((a) => a.is_active && personaMatches(a.personas))
+    .forEach((a) => {
+      const isLocal = String(a.ally_id || "").startsWith("local-") || !IS_LIVE_CONFIGURED;
+      const icon = L.divIcon({
+        className: "",
+        html: `<div style="width:24px;height:24px;border-radius:6px;background:#4f46e5;color:#fff;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;font-size:13px;">🏠</div>`,
+        iconSize: [24, 24],
+        iconAnchor: [12, 12],
+      });
+      const m = L.marker([Number(a.lat), Number(a.lng)], { icon }).bindPopup(`
+        <span class="popup-badge ally">QUIET ALLY · ${a.verified ? "VERIFIED" : "UNVERIFIED"}${isLocal ? " · LOCAL" : ""}</span>
+        <div class="popup-title">${escapeHtml(a.name)}</div>
+        ${a.hours ? `<div>Hours: ${escapeHtml(a.hours)}</div>` : ""}
+        ${a.note ? `<div>${escapeHtml(a.note)}</div>` : ""}
+        <div class="popup-meta">
+          Tags: ${formatPersonaPills(a.personas)}<br>
+          ${a.alerts_enabled ? `Alert radius preference: ${escapeHtml(a.alert_radius_km || 1)} km (future SNS)<br>` : ""}
+          <em>${a.verified ? "Verified space" : "Unverified community listing"}</em>
+        </div>
+      `);
+      m.addTo(map);
+      mapMarkers.push(m);
+    });
+
+  const label = IS_LIVE_CONFIGURED ? (IS_LOCAL_API ? "Local API" : "Live") : "Local";
+  document.getElementById("statLive").textContent = `${label}: ${liveReports.length}`;
+  document.getElementById("statAllies").textContent = `Allies: ${quietAllies.filter((a) => a.is_active).length}`;
+  document.getElementById("statDemo").textContent = `Demo: ${showDemoData ? DEMO_SPOTS.length : 0}`;
+
+  renderReportList();
+  renderAllyList();
+}
+
+function renderReportList() {
+  document.getElementById("reportListCount").textContent = String(liveReports.length);
+  const container = document.getElementById("reportListContainer");
+  if (liveReports.length === 0) {
+    container.innerHTML = `<div class="hint">No active reports yet. Submit one above to see it on the map.</div>`;
+    return;
+  }
+
+  container.innerHTML = liveReports
+    .map((r) => {
+      const isLocal = IS_LOCAL_API || String(r.report_id || "").startsWith("local-") || !IS_LIVE_CONFIGURED;
+      const canDelete = String(r.report_id || "").startsWith("local-") || !IS_LIVE_CONFIGURED;
+      const displayNoise = r.estimated_noise == null ? `Category: ${r.noise_category || "unknown"}` : `Est. ${r.estimated_noise} (uncalibrated)`;
+      return `
+        <div class="ally-item">
+          <div>
+            <button type="button" class="link-btn" data-pan-lat="${escapeHtml(r.lat)}" data-pan-lng="${escapeHtml(r.lng)}">
+              ${escapeHtml(displayNoise)}
+            </button>
+            <span class="pill ${isLocal ? "unverified" : "live"}" style="margin-left:4px;">${isLocal ? "Local API" : "Live"}</span>
+            <div class="meta">
+              ${escapeHtml(formatAge(r.created_at))} · ${escapeHtml(formatRemaining(r))}
+              ${r.note ? ` · ${escapeHtml(r.note)}` : ""}
+            </div>
+          </div>
+          ${canDelete ? `<button type="button" class="danger-outline small" data-del-report="${escapeHtml(r.report_id)}">Del</button>` : ""}
+        </div>
+      `;
+    })
+    .join("");
+
+  container.querySelectorAll("button[data-pan-lat]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      map.setView([Number(btn.dataset.panLat), Number(btn.dataset.panLng)], 15);
+    });
+  });
+  container.querySelectorAll("button[data-del-report]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      liveReports = liveReports.filter((r) => r.report_id !== btn.dataset.delReport);
+      saveLocalState();
+      renderMarkers();
+      showBanner("Removed local prototype report.", "warning", 2500);
+    });
+  });
+}
+
+function renderAllyList() {
+  const activeAllies = quietAllies.filter((a) => a.is_active);
+  const hiddenAllies = quietAllies.filter((a) => !a.is_active);
+
+  document.getElementById("allyCountLabel").textContent = String(activeAllies.length);
+  const container = document.getElementById("allyListContainer");
+
+  if (activeAllies.length === 0) {
+    container.innerHTML = `<div class="hint">No active community Quiet Allies yet.</div>`;
+  } else {
+    container.innerHTML = activeAllies
+      .map((a) => {
+        const isLocal = String(a.ally_id || "").startsWith("local-") || !IS_LIVE_CONFIGURED;
+        return `
+          <div class="ally-item">
+            <div>
+              <button type="button" class="link-btn" data-pan-lat="${escapeHtml(a.lat)}" data-pan-lng="${escapeHtml(a.lng)}">${escapeHtml(a.name)}</button>
+              <span class="pill unverified" style="margin-left:4px;">${a.verified ? "Verified" : "Unverified"}</span>
+              <div class="meta">${formatPersonaPills(a.personas)}${a.hours ? " · " + escapeHtml(a.hours) : ""}${isLocal ? " · Local" : ""}</div>
+            </div>
+            <div class="item-actions">
+              <button type="button" class="danger-outline small" data-toggle-ally="${escapeHtml(a.ally_id)}" data-target-active="false">Hide</button>
+              ${isLocal ? `<button type="button" class="secondary small" data-del-ally="${escapeHtml(a.ally_id)}">Del</button>` : ""}
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  const hiddenWrap = document.getElementById("hiddenAlliesWrap");
+  const hiddenContainer = document.getElementById("hiddenAllyListContainer");
+  document.getElementById("hiddenAllyCountLabel").textContent = String(hiddenAllies.length);
+  if (hiddenAllies.length === 0) {
+    hiddenWrap.style.display = "none";
+    hiddenContainer.innerHTML = "";
+  } else {
+    hiddenWrap.style.display = "block";
+    hiddenContainer.innerHTML = hiddenAllies
+      .map((a) => {
+        const isLocal = String(a.ally_id || "").startsWith("local-") || !IS_LIVE_CONFIGURED;
+        return `
+          <div class="ally-item" style="opacity:0.85;">
+            <div>
+              <strong>${escapeHtml(a.name)}</strong>
+              <span class="pill unverified" style="margin-left:4px;">Unverified</span>
+              <div class="meta">${formatPersonaPills(a.personas)}</div>
+            </div>
+            <div class="item-actions">
+              <button type="button" class="primary small" data-toggle-ally="${escapeHtml(a.ally_id)}" data-target-active="true">Show</button>
+              ${isLocal ? `<button type="button" class="secondary small" data-del-ally="${escapeHtml(a.ally_id)}">Del</button>` : ""}
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  document.querySelectorAll("#allyTab button[data-pan-lat]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      map.setView([Number(btn.dataset.panLat), Number(btn.dataset.panLng)], 15);
+    });
+  });
+  document.querySelectorAll("button[data-toggle-ally]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetActive = btn.dataset.targetActive === "true";
+      toggleAllyState(btn.dataset.toggleAlly, targetActive, btn);
+    });
+  });
+  document.querySelectorAll("button[data-del-ally]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      quietAllies = quietAllies.filter((a) => a.ally_id !== btn.dataset.delAlly);
+      saveLocalState();
+      renderMarkers();
+      showBanner("Deleted local prototype Quiet Ally.", "warning", 2500);
+    });
+  });
+}
+
+function renderForecast() {
+  const f = forecastData || DEFAULT_FORECAST;
+  const bestWindow = document.getElementById("bestQuietWindow");
+  const realWindow = f.best_quiet_window;
+  const hasMeasuredForecast = f.status !== "demo_forecast" && !f.is_estimate && typeof realWindow === "string" && realWindow.trim();
+  bestWindow.hidden = !hasMeasuredForecast;
+  bestWindow.textContent = hasMeasuredForecast ? `Best quiet window tonight: ${realWindow}` : "";
+  document.getElementById("forecastSummary").textContent = f.summary || DEFAULT_FORECAST.summary;
+  const badge = document.getElementById("forecastBadge");
+  if (!IS_LIVE_CONFIGURED || IS_LOCAL_API) {
+    badge.textContent = "DEMO FORECAST";
+    badge.className = "pill demo";
+  } else {
+    badge.textContent = f.status ? String(f.status).replaceAll("_", " ") : "estimate";
+    badge.className = "pill";
+  }
+
+  const timelineEl = document.getElementById("forecastTimeline");
+  const slots = Array.isArray(f.hourly_demo) && f.hourly_demo.length === 24
+    ? f.hourly_demo
+    : DEFAULT_FORECAST.hourly_demo;
+  timelineEl.innerHTML = slots
+    .map((level, hour) => {
+      const label = level === "peak" ? "Typical festive peak (demo)" : level === "moderate" ? "Moderate (demo)" : "Estimated calm (demo)";
+      const hh = String(hour).padStart(2, "0");
+      return `<div class="fh-slot ${escapeHtml(level)}" title="${hh}:00 — ${label}"></div>`;
+    })
+    .join("");
+
+  const winEl = document.getElementById("forecastWindows");
+  const windows = Array.isArray(f.quiet_windows) ? f.quiet_windows : [];
+  winEl.innerHTML = windows.map((w) => `<span class="pill">${escapeHtml(w)}</span>`).join("");
+}
+
+// Fetch live data from GET /zones (or load localStorage prototype data)
+async function loadZones(showLoadingBanner = false) {
+  const zonesLoading = document.getElementById("zonesLoading");
+  if (!IS_LIVE_CONFIGURED) {
+    zonesLoading.hidden = true;
+    apiHealthy = false;
+    setModeBadge("Backend not connected", "demo");
+    renderForecast();
+    renderMarkers();
+    if (showLoadingBanner) {
+      showBanner(`Refreshed local prototype: ${liveReports.length} active report(s), ${quietAllies.filter((a) => a.is_active).length} active Quiet Ally space(s).`, "success", 3000);
+    }
+    return;
+  }
+
+  zonesLoading.hidden = false;
+  if (showLoadingBanner) {
+    showBanner("Loading reports from the local API…", "loading");
+  }
+  const refreshBtn = document.getElementById("refreshBtn");
+  refreshBtn.disabled = true;
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/zones`, { method: "GET" });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status} loading /zones`);
+    }
+    const data = await res.json();
+    liveReports = Array.isArray(data.reports) ? data.reports : [];
+    if (!IS_LOCAL_API) quietAllies = Array.isArray(data.allies) ? data.allies : [];
+    forecastData = data.forecast || DEFAULT_FORECAST;
+    apiHealthy = true;
+    setModeBadge(IS_LOCAL_API ? "Local API connected" : "API connected", "live");
+    if (showLoadingBanner) {
+      showBanner(`Synced ${liveReports.length} active report(s) and ${quietAllies.length} Quiet Ally space(s).`, "success", 3500);
+    }
+  } catch (err) {
+    console.error("Failed to fetch /zones:", err);
+    apiHealthy = false;
+    setModeBadge("Local API unreachable — Demo Data", "error");
+    showBanner(`Could not load reports from the local API (${err.message}). Showing Demo Data.`, "warning");
+  } finally {
+    zonesLoading.hidden = true;
+    refreshBtn.disabled = false;
+    renderForecast();
+    renderMarkers();
+  }
+}
+
+// Filter buttons (preserved from Phase 1)
+document.querySelectorAll(".filter").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".filter").forEach((b) => {
+      b.classList.remove("active");
+      b.setAttribute("aria-pressed", "false");
+    });
+    btn.classList.add("active");
+    btn.setAttribute("aria-pressed", "true");
+    currentPersona = btn.dataset.persona;
+    renderMarkers();
+  });
+});
+
+document.getElementById("showDemoToggle").addEventListener("change", (e) => {
+  showDemoData = e.target.checked;
+  saveLocalState();
+  renderMarkers();
+});
+
+document.getElementById("refreshBtn").addEventListener("click", () => loadZones(true));
+
+document.getElementById("resetLocalBtn").addEventListener("click", () => {
+  if (IS_LIVE_CONFIGURED) return;
+  if (!window.confirm("Clear all locally saved prototype reports and Quiet Allies?")) return;
+  liveReports = [];
+  quietAllies = [];
+  showDemoData = true;
+  document.getElementById("showDemoToggle").checked = true;
+  saveLocalState();
+  clearFormFeedback("reportFeedback");
+  clearFormFeedback("allyFeedback");
+  renderMarkers();
+  showBanner("Local prototype data cleared. Demo Data remains visible.", "warning", 3500);
+});
+if (IS_LIVE_CONFIGURED) {
+  document.getElementById("resetLocalBtn").style.display = "none";
+}
+
+// Tabs
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    activeTab = btn.dataset.tab;
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".tab-content").forEach((c) => c.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(activeTab).classList.add("active");
+    const targetSection = activeTab === "allyTab" ? "quiet-ally" : "map-dashboard";
+    document.getElementById(targetSection).scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+});
+
+document.getElementById("reportForm").addEventListener("focusin", () => { activeTab = "reportTab"; });
+document.getElementById("allyForm").addEventListener("focusin", () => { activeTab = "allyTab"; });
+
+// Geolocation helper
+function fillMyLocation(latId, lngId) {
+  if (!navigator.geolocation) {
+    showBanner("Geolocation is not supported in this browser.", "error", 4000);
+    return;
+  }
+  showBanner("Getting your current location…", "loading");
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const lat = Number(pos.coords.latitude.toFixed(6));
+      const lng = Number(pos.coords.longitude.toFixed(6));
+      document.getElementById(latId).value = lat;
+      document.getElementById(lngId).value = lng;
+      map.setView([lat, lng], 15);
+      showBanner("Location filled into the form.", "success", 2500);
+    },
+    (err) => {
+      showBanner(`Location unavailable: ${err.message}`, "error", 4500);
+    },
+    { enableHighAccuracy: true, timeout: 8000 }
+  );
+}
+
+document.getElementById("gpsReportBtn").addEventListener("click", () => fillMyLocation("reportLat", "reportLng"));
+document.getElementById("gpsAllyBtn").addEventListener("click", () => fillMyLocation("allyLat", "allyLng"));
+
+document.getElementById("useMeterBtn").addEventListener("click", () => {
+  if (latestMeterValue === null) {
+    showBanner("Turn on the Noise Meter or Demo Meter first to capture an estimated level.", "warning", 3500);
+    showFormFeedback("reportFeedback", "Start the Noise Meter (or Demo Meter) first to copy a reading.", "warning");
+    return;
+  }
+  document.getElementById("reportNoise").value = String(latestMeterValue);
+  const srcLabel = latestMeterSimulated ? "simulated demo" : "local mic";
+  showBanner(`Copied estimated ${srcLabel} reading (${latestMeterValue}, uncalibrated) into report form.`, "success", 2800);
+  showFormFeedback("reportFeedback", `Copied ${srcLabel} estimate: ${latestMeterValue} (uncalibrated).`, "success");
+});
+
+// Submit a report only to the configured API; local prototype mode never creates a fake success.
+document.getElementById("reportForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  clearFormFeedback("reportFeedback");
+  const rawLat = document.getElementById("reportLat").value.trim();
+  const rawLng = document.getElementById("reportLng").value.trim();
+  const rawNoise = document.getElementById("reportNoise").value.trim();
+  const lat = rawLat === "" ? NaN : Number(rawLat);
+  const lng = rawLng === "" ? NaN : Number(rawLng);
+  const estimated_noise = rawNoise === "" ? NaN : Math.round(Number(rawNoise));
+  const note = document.getElementById("reportNote").value.trim();
+  const personas = Array.from(document.querySelectorAll('input[name="reportPersona"]:checked')).map((el) => el.value);
+
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+    const msg = "Please enter valid latitude (-90 to 90) and longitude (-180 to 180).";
+    showFormFeedback("reportFeedback", msg, "error");
+    showBanner(msg, "error", 4500);
+    return;
+  }
+  if (!Number.isFinite(estimated_noise) || estimated_noise < 0 || estimated_noise > 130) {
+    const msg = "Estimated noise must be a number between 0 and 130.";
+    showFormFeedback("reportFeedback", msg, "error");
+    showBanner(msg, "error", 4500);
+    return;
+  }
+  if (note.length > 200) {
+    const msg = "Short note must be 200 characters or fewer.";
+    showFormFeedback("reportFeedback", msg, "error");
+    showBanner(msg, "error", 4500);
+    return;
+  }
+
+  const submitBtn = document.getElementById("submitReportBtn");
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Submitting…";
+
+  if (!IS_LIVE_CONFIGURED) {
+    const msg = "Backend not connected";
+    showFormFeedback("reportFeedback", msg, "error");
+    showBanner(msg, "error", 4500);
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Submit Noise Report";
+    return;
+  }
+
+  try {
+    const categorySelect = document.getElementById("reportCategory");
+    const noise_category = categorySelect && categorySelect.value
+      ? categorySelect.value
+      : estimated_noise < 60 ? "quiet" : estimated_noise < 85 ? "moderate" : "loud";
+    const res = await fetch(`${API_BASE_URL}/report`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lat, lng, noise_category, estimated_noise, note, personas }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (![200, 201].includes(res.status)) {
+      throw new Error(data.error || `HTTP ${res.status}`);
+    }
+    await loadZones(false);
+    map.setView([lat, lng], Math.max(map.getZoom(), 14));
+    document.getElementById("reportNote").value = "";
+    const msg = "Report saved to the local API. Demo markers remain separate.";
+    showFormFeedback("reportFeedback", msg, "success");
+    showBanner(msg, "success", 5000);
+  } catch (err) {
+    console.error("Failed to submit report:", err);
+    const msg = `Could not submit report: ${err.message}`;
+    showFormFeedback("reportFeedback", msg, "error");
+    showBanner(msg, "error", 6000);
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Submit Noise Report";
+  }
+});
+
+// Register Quiet Ally (localStorage in prototype mode, POST /ally-toggle when AWS configured)
+document.getElementById("allyForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  clearFormFeedback("allyFeedback");
+  const name = document.getElementById("allyName").value.trim();
+  const rawLat = document.getElementById("allyLat").value.trim();
+  const rawLng = document.getElementById("allyLng").value.trim();
+  const lat = rawLat === "" ? NaN : Number(rawLat);
+  const lng = rawLng === "" ? NaN : Number(rawLng);
+  const personas = Array.from(document.querySelectorAll('input[name="allyPersona"]:checked')).map((el) => el.value);
+  const hours = document.getElementById("allyHours").value.trim();
+  const note = document.getElementById("allyNote").value.trim();
+  const alerts_enabled = document.getElementById("allyAlerts").checked;
+  const alert_radius_km = Number(document.getElementById("allyRadius").value);
+
+  if (name.length < 2 || name.length > 120) {
+    const msg = "Space name must be between 2 and 120 characters.";
+    showFormFeedback("allyFeedback", msg, "error");
+    showBanner(msg, "error", 4500);
+    return;
+  }
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+    const msg = "Please enter valid latitude (-90 to 90) and longitude (-180 to 180).";
+    showFormFeedback("allyFeedback", msg, "error");
+    showBanner(msg, "error", 4500);
+    return;
+  }
+  if (personas.length === 0) {
+    const msg = "Please select at least one persona tag for the Quiet Ally.";
+    showFormFeedback("allyFeedback", msg, "error");
+    showBanner(msg, "error", 4500);
+    return;
+  }
+  if (alerts_enabled && (!Number.isFinite(alert_radius_km) || alert_radius_km < 0.1 || alert_radius_km > 25)) {
+    const msg = "Alert radius must be between 0.1 and 25 km.";
+    showFormFeedback("allyFeedback", msg, "error");
+    showBanner(msg, "error", 4500);
+    return;
+  }
+
+  const btn = document.getElementById("submitAllyBtn");
+  btn.disabled = true;
+  btn.textContent = "Saving…";
+
+  if (!IS_LIVE_CONFIGURED || IS_LOCAL_API) {
+    const localAlly = {
+      ally_id: `local-ally-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      name,
+      lat,
+      lng,
+      personas,
+      hours,
+      note,
+      is_active: true,
+      verified: false, // Never auto-verified
+      alerts_enabled,
+      alert_radius_km: alerts_enabled ? alert_radius_km : 0,
+      updated_at: Math.floor(Date.now() / 1000),
+    };
+    quietAllies.unshift(localAlly);
+    saveLocalState();
+    renderMarkers();
+    map.setView([lat, lng], Math.max(map.getZoom(), 14));
+    document.getElementById("allyForm").reset();
+    document.getElementById("allyLat").value = DEFAULT_CENTER[0].toFixed(4);
+    document.getElementById("allyLng").value = DEFAULT_CENTER[1].toFixed(4);
+    document.getElementById("allyRadius").value = "1.0";
+    const msg = "Quiet Ally saved locally (localStorage) as an Unverified listing.";
+    showFormFeedback("allyFeedback", msg, "success");
+    showBanner(msg, "success", 4500);
+    btn.disabled = false;
+    btn.textContent = "Register Quiet Ally";
+    return;
+  }
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/ally-toggle`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name,
+        lat,
+        lng,
+        personas,
+        hours,
+        note,
+        is_active: true,
+        alerts_enabled,
+        alert_radius_km: alerts_enabled ? alert_radius_km : 0,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || `HTTP ${res.status}`);
+    }
+    if (data.ally) {
+      quietAllies.unshift(data.ally);
+      renderMarkers();
+      map.setView([lat, lng], Math.max(map.getZoom(), 14));
+    }
+    document.getElementById("allyForm").reset();
+    document.getElementById("allyLat").value = DEFAULT_CENTER[0].toFixed(4);
+    document.getElementById("allyLng").value = DEFAULT_CENTER[1].toFixed(4);
+    document.getElementById("allyRadius").value = "1.0";
+    const msg = "Quiet Ally registered as an unverified community listing.";
+    showFormFeedback("allyFeedback", msg, "success");
+    showBanner(msg, "success", 5000);
+  } catch (err) {
+    console.error("Failed to register Quiet Ally:", err);
+    const msg = `Could not save Quiet Ally: ${err.message}`;
+    showFormFeedback("allyFeedback", msg, "error");
+    showBanner(msg, "error", 6000);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Register Quiet Ally";
+  }
+});
+
+// Toggle Quiet Ally active <-> hidden (localStorage or POST /ally-toggle)
+async function toggleAllyState(allyId, targetActive, btnEl) {
+  btnEl.disabled = true;
+  if (!IS_LIVE_CONFIGURED || IS_LOCAL_API || allyId.startsWith("local-")) {
+    quietAllies = quietAllies.map((a) => (a.ally_id === allyId ? { ...a, is_active: targetActive, updated_at: Math.floor(Date.now() / 1000) } : a));
+    saveLocalState();
+    renderMarkers();
+    showBanner(targetActive ? "Quiet Ally shown on map (local prototype, Unverified)." : "Quiet Ally hidden from map (local prototype).", "warning", 3500);
+    return;
+  }
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/ally-toggle`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ally_id: allyId, is_active: targetActive }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || `HTTP ${res.status}`);
+    }
+    quietAllies = quietAllies.map((a) => (a.ally_id === allyId ? { ...a, is_active: targetActive } : a));
+    renderMarkers();
+    showBanner(targetActive ? "Quiet Ally shown on map." : "Quiet Ally turned off and removed from map.", "success", 3500);
+  } catch (err) {
+    console.error("Failed to toggle ally:", err);
+    showBanner(`Could not update Quiet Ally: ${err.message}`, "error", 5000);
+    btnEl.disabled = false;
+  }
+}
+
+// Privacy-first Noise Meter (Web Audio API — zero upload, zero recording) + Demo Meter fallback
+const micBtn = document.getElementById("micBtn");
+const simMeterBtn = document.getElementById("simMeterBtn");
+const meterEl = document.getElementById("meter");
+const meterBarFill = document.getElementById("meterBarFill");
+let audioCtx, analyser, stream, timer, simTimer, simTick = 0;
+
+function updateMeterDisplay(est, isSimulated) {
+  latestMeterValue = est;
+  latestMeterSimulated = isSimulated;
+  meterEl.textContent = isSimulated
+    ? `Demo meter: ${est} (simulated, uncalibrated)`
+    : `Estimated noise: ${est} (uncalibrated)`;
+  meterEl.classList.toggle("high", est > 85);
+  meterEl.classList.toggle("sim", isSimulated && est <= 85);
+  const pct = Math.min(100, Math.max(0, Math.round((est / 110) * 100)));
+  meterBarFill.style.width = `${pct}%`;
+  meterBarFill.style.background = colorFor(est);
+}
+
+micBtn.addEventListener("click", async () => {
+  if (stream) { stopMeter(); return; }
+  if (simTimer) stopSimMeter();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    meterEl.textContent = "Mic unavailable — try Demo Meter";
+    showBanner("Web Audio microphone API unavailable in this context (use localhost/HTTPS) or click 'Demo Meter'.", "warning", 5500);
+    return;
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 2048;
+    audioCtx.createMediaStreamSource(stream).connect(analyser);
+    micBtn.textContent = "🎤 Stop Noise Meter";
+    micBtn.classList.add("active-mic");
+    readLevel();
+    timer = setInterval(readLevel, 500);
+  } catch (e) {
+    meterEl.textContent = "Mic access unavailable — try Demo Meter";
+    showBanner("Microphone permission denied or unavailable. Click '🧪 Demo Meter' for a clearly labeled simulated fallback.", "warning", 6000);
+  }
+});
+
+simMeterBtn.addEventListener("click", () => {
+  if (simTimer) { stopSimMeter(); return; }
+  if (stream) stopMeter();
+  startSimMeter();
+});
+
+function startSimMeter() {
+  simTick = 0;
+  simMeterBtn.textContent = "⏹ Stop Demo Meter";
+  simMeterBtn.classList.add("active-mic");
+  const samplePattern = [42, 46, 51, 58, 67, 74, 86, 91, 79, 63, 49, 44];
+  const tick = () => {
+    const base = samplePattern[simTick % samplePattern.length];
+    simTick += 1;
+    updateMeterDisplay(base, true);
+  };
+  tick();
+  simTimer = setInterval(tick, 900);
+  showBanner("Demo Meter running (SIMULATED uncalibrated values — not real microphone audio).", "warning", 4000);
+}
+
+function stopSimMeter() {
+  clearInterval(simTimer);
+  simTimer = null;
+  latestMeterValue = null;
+  latestMeterSimulated = false;
+  simMeterBtn.textContent = "🧪 Demo Meter";
+  simMeterBtn.classList.remove("active-mic");
+  meterEl.textContent = "Estimated noise: --";
+  meterEl.classList.remove("high", "sim");
+  meterBarFill.style.width = "0%";
+}
+
+function readLevel() {
+  if (!analyser) return;
+  const buf = new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(buf);
+  let sum = 0;
+  for (const v of buf) sum += v * v;
+  const rms = Math.sqrt(sum / buf.length);
+  // Relative estimate only. Not calibrated dB SPL.
+  const est = Math.max(0, Math.round(90 + 20 * Math.log10(rms + 1e-6)));
+  updateMeterDisplay(est, false);
+}
+
+function stopMeter() {
+  clearInterval(timer);
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  if (audioCtx) audioCtx.close();
+  stream = null;
+  analyser = null;
+  latestMeterValue = null;
+  latestMeterSimulated = false;
+  micBtn.textContent = "🎤 Start Noise Meter";
+  micBtn.classList.remove("active-mic");
+  meterEl.textContent = "Estimated noise: --";
+  meterEl.classList.remove("high", "sim");
+  meterBarFill.style.width = "0%";
+}
+
+// Initial load (hydrate localStorage in prototype mode) + auto-refresh & TTL sweep
+if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
+  document.querySelectorAll(".reveal").forEach((element) => element.classList.add("visible"));
+} else {
+  const revealObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("visible");
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.16 });
+  document.querySelectorAll(".reveal").forEach((element) => revealObserver.observe(element));
+}
+
+const flowSectionIds = ["hero", "story", "map-dashboard", "insights", "quiet-ally", "closing"];
+const sectionLinks = Array.from(document.querySelectorAll("#sectionNav a"));
+const flowObserver = new IntersectionObserver((entries) => {
+  const activeEntry = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+  if (!activeEntry) return;
+  sectionLinks.forEach((link) => {
+    if (link.hash === `#${activeEntry.target.id}`) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  });
+  if (activeEntry.target.id === "quiet-ally" || activeEntry.target.id === "map-dashboard") {
+    activeTab = activeEntry.target.id === "quiet-ally" ? "allyTab" : "reportTab";
+    document.querySelectorAll(".tab-content").forEach((content) => content.classList.toggle("active", content.id === activeTab));
+    document.querySelectorAll(".tab-btn").forEach((button) => button.classList.toggle("active", button.dataset.tab === activeTab));
+  }
+}, { threshold: [0.12, 0.3, 0.5], rootMargin: "-12% 0px -12% 0px" });
+flowSectionIds.forEach((id) => flowObserver.observe(document.getElementById(id)));
+
+const bokehCanvas = document.getElementById("bokehCanvas");
+const bokehContext = bokehCanvas.getContext("2d");
+const bokehParticles = Array.from({ length: 11 }, () => ({
+  x: Math.random() * window.innerWidth,
+  y: Math.random() * window.innerHeight,
+  radius: 1 + Math.random() * 2.2,
+  speed: 0.08 + Math.random() * 0.2,
+  phase: Math.random() * Math.PI * 2,
+}));
+let bokehFrame = 0;
+function resizeBokehCanvas() {
+  const scale = Math.min(window.devicePixelRatio || 1, 2);
+  bokehCanvas.width = Math.round(window.innerWidth * scale);
+  bokehCanvas.height = Math.round(window.innerHeight * scale);
+  bokehContext.setTransform(scale, 0, 0, scale, 0, 0);
+}
+function animateBokeh() {
+  if (document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  bokehContext.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  bokehParticles.forEach((particle) => {
+    particle.y -= particle.speed;
+    particle.phase += 0.008;
+    if (particle.y < -8) particle.y = window.innerHeight + 8;
+    const alpha = 0.18 + (Math.sin(particle.phase) + 1) * 0.12;
+    bokehContext.beginPath();
+    bokehContext.fillStyle = `rgba(226, 194, 116, ${alpha})`;
+    bokehContext.shadowColor = "rgba(231, 199, 123, 0.55)";
+    bokehContext.shadowBlur = 12;
+    bokehContext.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+    bokehContext.fill();
+  });
+  bokehFrame = requestAnimationFrame(animateBokeh);
+}
+resizeBokehCanvas();
+if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) animateBokeh();
+window.addEventListener("resize", resizeBokehCanvas);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    cancelAnimationFrame(bokehFrame);
+    bokehFrame = 0;
+  } else if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    animateBokeh();
+  }
+});
+
+loadLocalState();
+renderForecast();
+renderMarkers();
+loadZones(false);
+setInterval(() => {
+  if (IS_LIVE_CONFIGURED) {
+    loadZones(false);
+  } else {
+    renderMarkers();
+  }
+}, Math.min(REFRESH_MS, 30000));
+</script>
+</body>
+</html>

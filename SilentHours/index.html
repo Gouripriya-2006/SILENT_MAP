@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101923">
+  <meta name="description" content="A quiet corner is ready when the world gets loud.">
+  <title>SilentHours — Your comfort zone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --gold: #f5c15c;
+      --cream: #f5f0e5;
+      --muted: #d3dce2;
+      --glass: rgba(13, 27, 40, 0.62);
+      --glass-border: rgba(228, 239, 244, 0.2);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100svh;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      isolation: isolate;
+      background: #101923;
+      color: var(--cream);
+      font-family: "DM Sans", "Segoe UI", sans-serif;
+    }
+    body::before,
+    body::after {
+      position: fixed;
+      inset: -2.5%;
+      content: "";
+      pointer-events: none;
+    }
+    body::before {
+      z-index: -2;
+      background: url("snow.jpeg") center 58% / cover no-repeat;
+      animation: winter-drift 20s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+    body::after {
+      z-index: -1;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(7, 16, 25, 0.58), rgba(7, 16, 25, 0.7));
+    }
+    main {
+      width: 100%;
+      min-height: 0;
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+      align-items: center;
+      justify-items: center;
+      gap: clamp(24px, 5vw, 72px);
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 42px clamp(24px, 5vw, 72px) 34px;
+    }
+    .snowman-shell {
+      width: min(100%, 400px);
+      height: min(72svh, 711px);
+      aspect-ratio: 9 / 16;
+      overflow: hidden;
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      background: rgba(13, 27, 40, 0.78);
+      box-shadow: inset 0 1px rgba(255,255,255,0.12), 0 24px 70px rgba(0,0,0,0.34), 0 0 36px rgba(245,193,92,0.12);
+    }
+    .snowman-frame { display: block; width: 100%; height: 100%; border: 0; }
+    .sound-toggle {
+      position: fixed;
+      z-index: 5;
+      top: 18px;
+      right: 20px;
+      width: 46px;
+      height: 46px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255, 227, 164, 0.48);
+      border-radius: 50%;
+      background: rgba(13, 27, 40, 0.78);
+      color: #ffe5a7;
+      font: inherit;
+      font-size: 1.2rem;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+    }
+    .sound-toggle:focus-visible { outline: 3px solid #fff3cc; outline-offset: 4px; }
+    .landing-content { text-align: left; }
+    .main-quote { margin-left: 0; }
+    .breath-line { max-width: 580px; }
+    .ambient-audio { display: none; }
+    .landing-content { animation: card-arrive 800ms ease-out both; }
+    @keyframes card-arrive { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    .comfort-link { animation: line-arrive 800ms ease-out forwards, button-glow 4s ease-in-out 1.1s infinite alternate; animation-delay: 720ms, 1.1s; }
+    .landing-content {
+      width: min(100%, 900px);
+      padding: clamp(36px, 7vw, 82px) clamp(24px, 8vw, 92px);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      background: var(--glass);
+      box-shadow: inset 0 1px rgba(255,255,255,0.12), 0 24px 70px rgba(0,0,0,0.24);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      text-align: center;
+    }
+    .opening-line,
+    .main-quote,
+    .breath-line,
+    .comfort-link {
+      opacity: 0;
+      animation: line-arrive 800ms ease-out forwards;
+    }
+    .opening-line {
+      margin: 0 0 22px;
+      color: #d9e3e7;
+      font-size: 0.98rem;
+      letter-spacing: 0.04em;
+      animation-delay: 120ms;
+    }
+    .main-quote {
+      max-width: 760px;
+      margin: 0 auto;
+      color: #fff8e9;
+      font: 500 4.4rem/1.12 "Playfair Display", Georgia, serif;
+      text-wrap: balance;
+      animation-delay: 320ms;
+    }
+    .breath-line {
+      margin: 24px 0 38px;
+      color: var(--muted);
+      font: 500 1.3rem/1.55 "Playfair Display", Georgia, serif;
+      animation-delay: 520ms;
+    }
+    .comfort-link {
+      min-height: 58px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 0 28px;
+      border: 1px solid rgba(255, 227, 164, 0.8);
+      border-radius: 8px;
+      background: linear-gradient(135deg, #f5c15c, #dba646);
+      box-shadow: 0 0 26px rgba(245,193,92,0.22), 0 12px 32px rgba(0,0,0,0.3);
+      color: #231b0c;
+      font-size: 1rem;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .comfort-link:hover { background: linear-gradient(135deg, #ffdc8c, #eab958); }
+    .comfort-link:focus-visible { outline: 3px solid #fff3cc; outline-offset: 5px; }
+    .footer-strip {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 8px 18px;
+      padding: 16px 22px 22px;
+      color: #e2e8ea;
+      font-size: 0.75rem;
+      text-align: center;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    }
+    .footer-brand { color: #f4e3ba; font-weight: 700; }
+    .footer-divider { color: var(--gold); }
+    @keyframes winter-drift {
+      from { transform: scale(1); }
+      to { transform: scale(1.05); }
+    }
+    @keyframes line-arrive {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes button-glow {
+      from { box-shadow: 0 0 22px rgba(245,193,92,0.2), 0 12px 32px rgba(0,0,0,0.3); }
+      to { box-shadow: 0 0 44px rgba(245,193,92,0.46), 0 14px 36px rgba(0,0,0,0.34); }
+    }
+    @media (max-width: 600px) {
+      main { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 52px 16px 8px; }
+      .snowman-shell { width: min(100%, 205px); height: min(36svh, 300px); max-height: 36svh; }
+      .landing-content { width: 100%; padding: 18px 20px; text-align: center; }
+      .opening-line { margin-bottom: 10px; font-size: 0.88rem; }
+      .main-quote { margin: 0 auto; font-size: 2.05rem; line-height: 1.12; }
+      .breath-line { margin: 12px 0 18px; font-size: 0.98rem; }
+      .comfort-link { width: 100%; min-height: 58px; padding: 0 14px; font-size: 0.92rem; }
+      .footer-strip { gap: 4px 10px; padding: 8px 18px 10px; font-size: 0.7rem; }
+      .sound-toggle { top: 12px; right: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      body::before { transform: scale(1); }
+      .opening-line, .main-quote, .breath-line, .comfort-link { opacity: 1; transform: none; }
+      .landing-content { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <button class="sound-toggle" id="soundToggle" type="button" aria-label="Mute background audio" aria-pressed="false">🔊</button>
+  <audio class="ambient-audio" id="ambientAudio" src="silent.mpeg" preload="none" loop></audio>
+  <main>
+    <div class="snowman-shell">
+      <iframe class="snowman-frame" id="snowmanFrame" src="snow.html" title="Animated snowman with a voice message" allow="autoplay"></iframe>
+    </div>
+    <section class="landing-content" aria-labelledby="welcomeTitle">
+      <p class="opening-line">It's loud out there tonight.</p>
+      <h1 class="main-quote" id="welcomeTitle">“Don't panic — we are here for you.”</h1>
+      <p class="breath-line">Breathe. The loud world can wait outside.</p>
+      <a class="comfort-link" href="app.html">Your comfort zone is here <span aria-hidden="true">→</span></a>
+    </section>
+  </main>
+  <footer class="footer-strip">
+    <span class="footer-brand">SilentHours</span>
+    <span class="footer-divider" aria-hidden="true">·</span>
+    <span>Audio never leaves your device.</span>
+    <span class="footer-divider" aria-hidden="true">·</span>
+    <span>Built for Winter Hacks × AWS Builder Center</span>
+  </footer>
+  <script>
+    (() => {
+      const audio = document.getElementById("ambientAudio");
+      const toggle = document.getElementById("soundToggle");
+      const snowmanFrame = document.getElementById("snowmanFrame");
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      let isMuted = false;
+      let interactionSeen = false;
+      let frameEventsBound = false;
+      let audioContext = null;
+      let mediaElementSource = null;
+      let gainNode = null;
+      let compressorNode = null;
+      let audioGraphAttempted = false;
+
+      try {
+        isMuted = localStorage.getItem("silenthours_landing_muted_v1") === "true";
+      } catch (error) {}
+
+      audio.volume = 1.0;
+      audio.muted = isMuted;
+
+      function updateToggle() {
+        toggle.textContent = isMuted ? "🔇" : "🔊";
+        toggle.setAttribute("aria-label", isMuted ? "Unmute background audio" : "Mute background audio");
+        toggle.setAttribute("aria-pressed", String(isMuted));
+      }
+
+      function ensureAudioGraph() {
+        if (mediaElementSource) return true;
+        if (audioGraphAttempted || !AudioContextClass) return false;
+        audioGraphAttempted = true;
+        try {
+          audioContext = new AudioContextClass();
+          const nextGain = audioContext.createGain();
+          const nextCompressor = audioContext.createDynamicsCompressor();
+          nextGain.gain.value = 4.0;
+          nextCompressor.threshold.value = -6;
+          nextCompressor.knee.value = 12;
+          nextCompressor.ratio.value = 8;
+          nextCompressor.attack.value = 0.003;
+          nextCompressor.release.value = 0.15;
+
+          mediaElementSource = audioContext.createMediaElementSource(audio);
+          mediaElementSource.connect(nextGain);
+          nextGain.connect(nextCompressor);
+          nextCompressor.connect(audioContext.destination);
+          gainNode = nextGain;
+          compressorNode = nextCompressor;
+          return true;
+        } catch (error) {
+          return false;
+        }
+      }
+
+      async function playAmbient() {
+        if (isMuted) return;
+        ensureAudioGraph();
+        try {
+          if (audioContext && audioContext.state !== "running") await audioContext.resume();
+          await audio.play();
+        } catch (error) {}
+      }
+
+      function noteInteraction(event) {
+        if (interactionSeen) return;
+        interactionSeen = true;
+        if (event && event.target && event.target.closest && event.target.closest("#soundToggle")) return;
+        playAmbient();
+      }
+
+      ["pointerdown", "click", "keydown", "touchstart"].forEach((eventName) => {
+        document.addEventListener(eventName, noteInteraction, { capture: true, once: true, passive: true });
+      });
+
+      function applyReducedMotionToSnowman() {
+        try {
+          const frameDocument = snowmanFrame.contentDocument;
+          if (!frameDocument) return;
+          const existingStyles = frameDocument.getElementById("silenthours-reduced-motion");
+          if (!reducedMotion.matches) {
+            if (existingStyles) existingStyles.remove();
+            return;
+          }
+          if (existingStyles) return;
+          const staticStyles = frameDocument.createElement("style");
+          staticStyles.id = "silenthours-reduced-motion";
+          staticStyles.textContent = "#shscene{transform:none!important}#shsnowfx{display:none!important}#shspark circle{opacity:.55!important}#shglowA{opacity:.2!important}#shglowB{opacity:.2!important}";
+          frameDocument.head.appendChild(staticStyles);
+        } catch (error) {}
+      }
+
+      function bindSnowmanInteractions() {
+        if (frameEventsBound) return;
+        try {
+          const frameDocument = snowmanFrame.contentDocument;
+          const frameWindow = snowmanFrame.contentWindow;
+          if (!frameDocument || !frameWindow) return;
+          frameEventsBound = true;
+          ["pointerdown", "click", "keydown", "touchstart"].forEach((eventName) => {
+            frameDocument.addEventListener(eventName, noteInteraction, { capture: true, once: true, passive: true });
+            frameWindow.addEventListener(eventName, noteInteraction, { capture: true, once: true, passive: true });
+          });
+          applyReducedMotionToSnowman();
+        } catch (error) {}
+      }
+
+      snowmanFrame.addEventListener("load", () => {
+        bindSnowmanInteractions();
+        applyReducedMotionToSnowman();
+      });
+      bindSnowmanInteractions();
+      applyReducedMotionToSnowman();
+      reducedMotion.addEventListener("change", applyReducedMotionToSnowman);
+
+      toggle.addEventListener("click", () => {
+        isMuted = !isMuted;
+        audio.muted = isMuted;
+        try {
+          localStorage.setItem("silenthours_landing_muted_v1", String(isMuted));
+        } catch (error) {}
+        updateToggle();
+        if (!isMuted) {
+          interactionSeen = true;
+          playAmbient();
+        } else {
+          audio.pause();
+        }
+      });
+
+      audio.addEventListener("error", () => {});
+      window.addEventListener("pagehide", () => audio.pause(), { once: true });
+      updateToggle();
+      playAmbient();
+    })();
+  </script>
+</body>
+</html>
